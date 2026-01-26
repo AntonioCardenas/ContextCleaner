@@ -4,6 +4,17 @@ All notable changes to the "contextcleaner" extension will be documented in this
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [0.1.17]
+
+- **New**: **Targeted Cleaning** ("Clean Current IDE"). The system now detects whether you are running in VS Code, Cursor, or Antigravity and cleans *only* the junk relevant to your active environment.
+- **New**: **Deep Clean** ("Clean All"). A dedicated option to wipe all traces from all installed IDEs at once.
+- **UI**: Sidebar now features distinct buttons for "Clean Current IDE" (Home icon) and "Deep Clean" (Stack icon).
+- **Safety**: "Clean Current IDE" skips general OS temp files to minimize impact on other running applications.
+- **Fix**: Resolved compatibility issues with Cursor and older VS Code versions (downgraded engine requirement to 1.90.0).
+- **Improved**: System Cleaner now explicitly protects sensitive Antigravity configuration files (`knowledge`, `mcp_config.json`, `user_settings`) from deletion.
+- **New**: Added a "Refresh Configs" button to the sidebar to instantly re-scan MCP configurations.
+- **Meta**: Renamed extension to "Context Cleaner" (with space) for better discoverability.
+
 ## [0.1.15]
 
 - **Enhanced**: System Cleaner now targets specific AI and development junk folders instead of generic cleanups.

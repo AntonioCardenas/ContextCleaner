@@ -45,8 +45,11 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         const broomIconUri = webview.asWebviewUri(vscode.Uri.joinPath(this._extensionUri, 'resources', 'icons', 'broom.svg'));
         const floppyDiskIconUri = webview.asWebviewUri(vscode.Uri.joinPath(this._extensionUri, 'resources', 'icons', 'floppy-disk.svg'));
         const trashIconUri = webview.asWebviewUri(vscode.Uri.joinPath(this._extensionUri, 'resources', 'icons', 'trash.svg'));
+        const houseIconUri = webview.asWebviewUri(vscode.Uri.joinPath(this._extensionUri, 'resources', 'icons', 'house.svg'));
+        const stackIconUri = webview.asWebviewUri(vscode.Uri.joinPath(this._extensionUri, 'resources', 'icons', 'stack.svg'));
         const globeIconUri = webview.asWebviewUri(vscode.Uri.joinPath(this._extensionUri, 'resources', 'icons', 'globe.svg'));
         const plugsIconUri = webview.asWebviewUri(vscode.Uri.joinPath(this._extensionUri, 'resources', 'icons', 'plugs-connected.svg'));
+        const refreshIconUri = webview.asWebviewUri(vscode.Uri.joinPath(this._extensionUri, 'resources', 'icons', 'refresh.svg'));
 
         // Basic CSS for VS Code Native Feel
         const styleHtml = `
@@ -104,7 +107,8 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
             <body>
                 <div class="button-container">
                     <h3>System</h3>
-                    <button onclick="run('contextcleaner.cleaner')"><img src="${broomIconUri}" alt=""/> System Cleaner</button>
+                    <button onclick="run('contextcleaner.cleanCurrent')"><img src="${houseIconUri}" alt=""/> Clean Current IDE</button>
+                    <button onclick="run('contextcleaner.cleanAll')"><img src="${stackIconUri}" alt=""/> Deep Clean (All)</button>
                     
                     <h3>Session & Context</h3>
                     <button onclick="run('contextcleaner.sessionManager')"><img src="${floppyDiskIconUri}" alt=""/> Session Manager</button>
@@ -112,6 +116,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
                     
                     <h3>Tools</h3>
                     <button onclick="run('contextcleaner.showMcps')"><img src="${plugsIconUri}" alt=""/> Active MCPs</button>
+                    <button onclick="run('contextcleaner.refreshConfig')"><img src="${refreshIconUri}" alt=""/> Refresh Configs</button>
                 </div>
 
                 <script>

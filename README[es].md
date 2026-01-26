@@ -1,17 +1,23 @@
-# ContextCleaner
+# Context Cleaner
 
 [Read in English](./README.md)
 
-**ContextCleaner** es una potente extensión para VS Code diseñada para ayudar a los desarrolladores a mantener un entorno de desarrollo limpio y eficiente. Va más allá de la simple eliminación de archivos temporales, ofreciendo herramientas avanzadas para gestionar el contexto del IDE, sesiones de navegador, configuraciones de red y configuración de IA.
+[![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/yeoudev.contextcleaner?label=VS%20Code%20Marketplace&logo=visual-studio-code)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
+[![Open VSX](https://img.shields.io/open-vsx/v/yeoudev/contextcleaner?label=Open%20VSX&logo=eclipse-ide)](https://open-vsx.org/extension/yeoudev/contextcleaner)
+
+**Context Cleaner** es una potente extensión para VS Code diseñada para ayudar a los desarrolladores a mantener un entorno de desarrollo limpio y eficiente. Va más allá de la simple eliminación de archivos temporales, ofreciendo herramientas avanzadas para gestionar el contexto del IDE, sesiones de navegador, configuraciones de red y configuración de IA.
 
 ## Características
 
 ### <img src="resources/icons/broom.svg" width="20" height="20" alt="broom"> System Cleaner (Limpiador del Sistema)
 Mantén tu máquina de desarrollo funcionando sin problemas eliminando el desorden innecesario.
-*   **Archivos Temporales**: Limpia los archivos temporales del sistema.
+*   **Limpieza Específica (Targeted)**: Detecta automáticamente si estás usando VS Code, Cursor o Antigravity y limpia *solo* los archivos relevantes para esa herramienta.
+*   **Limpieza Profunda (Deep Clean)**: Opción para realizar una limpieza completa de todos los rastros de herramientas de desarrollo en el sistema.
+*   **Archivos Temporales**: Limpia los archivos temporales del sistema (se salta en modo "Específico" por seguridad).
 *   **Prefetch**: Borra datos de prefetch de Windows para mejorar potencialmente la privacidad/rendimiento.
 *   **Rastros de Aplicaciones**: Apunta específicamente a la caché y rastros de herramientas de desarrollo como Antigravity, IDEs de JetBrains, VS Code y Cursor.
-*   **Modo de Prueba (Dry Run)**: Previsualiza lo que se eliminará antes de tomar medidas.
+*   **Protecciones Inteligentes**: Protege automáticamente archivos de configuración sensibles (como `antigravity/knowledge` y `user_settings`) contra el borrado accidental.
+*   **Modo "Solo Analizar" Seguro**: Un verdadero modo de prueba que garantiza cero pérdida de datos mientras te permite previsualizar exactamente qué se limpiará.
 
 ### <img src="resources/icons/floppy-disk.svg" width="20" height="20" alt="save"> Session Manager (Gestor de Sesiones)
 Gestiona y salvaguarda tus perfiles de navegador y aplicaciones.
@@ -28,6 +34,7 @@ Gestiona la "memoria" de tu IDE para arreglar errores de estado o liberar espaci
 Depura e inspecciona tu configuración del Protocolo de Contexto de Modelos (MCP).
 *   **Lector de Configuración**: Lee configuraciones MCP de Claude Desktop, Antigravity (Gemini CLI) e IDEs de JetBrains.
 *   **Gestión Activa**: Habilita o deshabilita servidores MCP directamente desde la interfaz de la extensión. Los cambios se guardan automáticamente en tus archivos de configuración.
+*   **Actualización Rápida**: Re-escanea instantáneamente todos tus archivos de configuración con un solo clic desde la barra lateral.
 *   **Consciente del Espacio de Trabajo**: Filtra MCPs por relevancia a tu proyecto actual (Angular, React, Python, etc.).
 *   **Exportar Comando**: Selecciona un servidor para copiar su comando de lanzamiento al portapapeles para pruebas o ejecución manual.
 
@@ -45,7 +52,9 @@ Depura e inspecciona tu configuración del Protocolo de Contexto de Modelos (MCP
 Accede a estas funciones a través de la Paleta de Comandos (`Ctrl+Shift+P` o `Cmd+Shift+P`):
 
 *   `ContextCleaner: Main Menu` - Abrir el panel central.
-*   `ContextCleaner: System Cleaner` - Ejecutar utilidades de limpieza de archivos.
+*   `ContextCleaner: Clean Current IDE` - **¡NUEVO!** Limpia inteligentemente solo la herramienta que estás usando.
+*   `ContextCleaner: Deep Clean` - Borra rastros de TODAS las herramientas de desarrollo instaladas.
+*   `ContextCleaner: System Cleaner` - (Legacy) Ejecutar utilidades de limpieza avanzadas.
 *   `ContextCleaner: Session Manager` - Copiar o restaurar perfiles.
 *   `ContextCleaner: Clear Workspace Context` - Restablecer almacenamiento del IDE.
 *   `ContextCleaner: Show Active MCPs` - Inspeccionar configuraciones de servidores MCP.

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
-import { isWin, isMac, homeDir, log, outputChannel } from './utils';
+import { isWin, isMac, homeDir, log, getCurrentIde } from './utils';
 import { detectWorkspaceType, ProjectType } from './workspaceDetector';
 import mcpRelevance from './mcpRelevance.json';
 
@@ -79,6 +79,122 @@ async function readConfigContent(filePath: string): Promise<string> {
     return await fs.promises.readFile(filePath, 'utf8');
 }
 
+/**
+ * Get the list of MCP config files relevant to the current IDE
+ */
+async function getTargetMcpConfigs(): Promise<{ name: string, path: string }[]> {
+    const configs: { name: string, path: string }[] = [];
+    const currentIde = getCurrentIde().toLowerCase();
+    
+    // Check for "Code" (VS Code, VSCodium, etc)
+    const isVSCode = currentIde.includes("code") || currentIde.includes("codium");
+    const isCursor = currentIde.includes("cursor");
+    const isWindsurf = currentIde.includes("windsurf");
+    const isAntigravity = currentIde.includes("antigravity");
+    const isJetBrains = currentIde.includes("jetbrains") || currentIde.includes("intellij") || currentIde.includes("webstorm");
+
+    // 1. VS Code MCP settings
+    if (isVSCode || isCursor) { // Cursor also often respects/uses VS Code extensions
+        const vscodeSettingsPath = path.join(homeDir, '.vscode', 'mcp.json');
+        if (fs.existsSync(vscodeSettingsPath)) {
+            configs.push({ name: "Global MCP Settings", path: vscodeSettingsPath });
+        }
+        
+        // Check Workspace Specific MCP config (Root of workspace/.vscode/mcp.json)
+        // This allows per-project MCP settings
+        if (vscode.workspace.workspaceFolders) {
+            for (const folder of vscode.workspace.workspaceFolders) {
+                const workspaceMcp = path.join(folder.uri.fsPath, '.vscode', 'mcp.json');
+                if (fs.existsSync(workspaceMcp)) {
+                    configs.push({ name: `Workspace (${folder.name})`, path: workspaceMcp });
+                }
+            }
+        }
+    }
+
+    // 2. Cursor IDE Config
+    if (isCursor) {
+        const cursorPath = path.join(homeDir, '.cursor', 'mcp.json');
+        if (fs.existsSync(cursorPath)) {
+            configs.push({ name: "Cursor Global", path: cursorPath });
+        }
+    }
+
+    // 3. Antigravity / Gemini CLI Config
+    // If running inside Antigravity or explicitly requested, or maybe strictly "current IDE"
+    // If the IDE IS Antigravity, we show it. 
+    if (isAntigravity) {
+        const antigravityPath = path.join(homeDir, '.gemini', 'antigravity', 'mcp_config.json');
+        if (fs.existsSync(antigravityPath)) {
+            configs.push({ name: "Antigravity (Gemini)", path: antigravityPath });
+        }
+    }
+
+    // 4. JetBrains
+    if (isJetBrains) {
+         const jetbrainsConfigDir = isMac 
+            ? path.join(homeDir, 'Library', 'Application Support', 'JetBrains')
+            : isWin 
+                ? path.join(process.env.APPDATA || '', 'JetBrains')
+                : path.join(homeDir, '.config', 'JetBrains');
+        
+        if (fs.existsSync(jetbrainsConfigDir)) {
+            try {
+                const jetbrainsDirs = await fs.promises.readdir(jetbrainsConfigDir);
+                for (const dir of jetbrainsDirs) {
+                    const mcpConfigPath = path.join(jetbrainsConfigDir, dir, 'options', 'mcp.json');
+                    if (fs.existsSync(mcpConfigPath)) {
+                        configs.push({ name: `JetBrains (${dir})`, path: mcpConfigPath });
+                    }
+                }
+            } catch (e) {}
+        }
+    }
+
+    return configs;
+}
+
+export async function getMcpStatus(): Promise<{ count: number, message: string }> {
+    try {
+        const configs = await getTargetMcpConfigs();
+
+        if (configs.length === 0) {
+            return { count: 0, message: "No MCP configurations found for current IDE." };
+        }
+
+        let totalServers = 0;
+        let activeServers = 0;
+
+        for (const c of configs) {
+            try {
+                const content = await readConfigContent(c.path);
+                const json = JSON.parse(content) as McpConfig;
+                if (json.mcpServers) {
+                    const servers = Object.values(json.mcpServers);
+                    totalServers += servers.length;
+                    activeServers += servers.filter(s => !s.disabled).length;
+                }
+            } catch (e) {
+                // Ignore parse errors for status check
+            }
+        }
+
+        return { 
+            count: totalServers, 
+            message: `Found ${totalServers} servers (${activeServers} active) in ${configs.length} file(s).` 
+        };
+
+    } catch (error: any) {
+        return { count: 0, message: error.message };
+    }
+}
+
+export async function invokeRefreshMcpConfig() {
+    const status = await getMcpStatus();
+    log(`[Refresh] ${status.message}`);
+    vscode.window.showInformationMessage(`MCP Refresh: ${status.message}`);
+}
+
 export async function invokeMcpInspector() {
     // outputChannel.show(); // Removed to prevent blinking
     log("Inspecting MCP Configurations...");
@@ -88,66 +204,11 @@ export async function invokeMcpInspector() {
         const workspaceInfo = await detectWorkspaceType();
         log(`Detected project type(s): ${workspaceInfo.types.join(', ')}`);
         
-        const configs: { name: string, path: string }[] = [];
-        
-        // 1. Claude Desktop Config
-        const claudePath = isWin ? path.join(process.env.APPDATA || '', 'Claude', 'claude_desktop_config.json') :
-                           isMac ? path.join(homeDir, 'Library/Application Support/Claude/claude_desktop_config.json') :
-                           path.join(homeDir, '.config', 'Claude', 'claude_desktop_config.json');
-
-        if (claudePath && fs.existsSync(claudePath)) {
-            configs.push({ name: "Claude Desktop", path: claudePath });
-        }
-
-        // 2. VS Code MCP settings (if using Cline/Continue extensions)
-        const vscodeSettingsPath = path.join(homeDir, '.vscode', 'mcp.json');
-        if (fs.existsSync(vscodeSettingsPath)) {
-            configs.push({ name: "VS Code MCP", path: vscodeSettingsPath });
-        }
-
-        // 3. Antigravity / Gemini CLI Config
-        const antigravityPath = path.join(homeDir, '.gemini', 'antigravity', 'mcp_config.json');
-        if (fs.existsSync(antigravityPath)) {
-            configs.push({ name: "Antigravity (Gemini)", path: antigravityPath });
-        }
-
-        // 4. Cursor IDE Config
-        const cursorPath = path.join(homeDir, '.cursor', 'mcp.json');
-        if (fs.existsSync(cursorPath)) {
-            configs.push({ name: "Cursor", path: cursorPath });
-        }
-
-        // 5. WebStorm / JetBrains IDEs MCP Config
-        const jetbrainsConfigDir = isMac 
-            ? path.join(homeDir, 'Library', 'Application Support', 'JetBrains')
-            : isWin 
-                ? path.join(process.env.APPDATA || '', 'JetBrains')
-                : path.join(homeDir, '.config', 'JetBrains');
-        
-        if (fs.existsSync(jetbrainsConfigDir)) {
-            try {
-                const jetbrainsDirs = await fs.promises.readdir(jetbrainsConfigDir);
-                // Look for WebStorm, IntelliJ, PyCharm, etc
-                for (const dir of jetbrainsDirs) {
-                    const mcpConfigPath = path.join(jetbrainsConfigDir, dir, 'options', 'mcp.json');
-                    if (fs.existsSync(mcpConfigPath)) {
-                        configs.push({ name: `JetBrains (${dir})`, path: mcpConfigPath });
-                    }
-                    // Also check for AI Assistant MCP settings
-                    const aiAssistantPath = path.join(jetbrainsConfigDir, dir, 'options', 'aiAssistant.xml');
-                    if (fs.existsSync(aiAssistantPath)) {
-                        // Note: XML parsing would be needed - for now just flag it exists
-                        log(`Found JetBrains AI Assistant config at ${aiAssistantPath}`);
-                    }
-                }
-            } catch (e) {
-                // Ignore errors reading JetBrains config
-            }
-        }
+        const configs = await getTargetMcpConfigs();
         
         if (configs.length === 0) {
-            log("No MCP configuration files found (checked Claude, VS Code, Cursor, Antigravity, JetBrains).");
-            vscode.window.showInformationMessage("No MCP configuration files found (checked Claude, VS Code, Cursor, Antigravity, JetBrains).");
+            log("No MCP configuration files found for Current IDE.");
+            vscode.window.showInformationMessage("No MCP configuration files found for this IDE.");
             return;
         }
 

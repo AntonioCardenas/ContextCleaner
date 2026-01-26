@@ -135,3 +135,15 @@ export const outputChannel = vscode.window.createOutputChannel("ContextCleaner")
 export function log(message: string) {
     outputChannel.appendLine(`[${new Date().toLocaleTimeString()}] ${message}`);
 }
+
+export function getCurrentIde(): string {
+    const appName = vscode.env.appName;
+    if (appName.includes("Cursor")) { return "Cursor"; }
+    if (appName.includes("Windsurf")) { return "Windsurf"; }
+    if (appName.includes("VSCodium")) { return "VSCodium"; }
+    // Check for Antigravity specific indicators if appName is generic
+    // Since Antigravity seems to be the agent environment, we might infer it if we are in that context, 
+    // but usually extensions run in the host.
+    // If exact match isn't found, default to VS Code or whatever name it reports.
+    return appName; 
+}

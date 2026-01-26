@@ -1,17 +1,23 @@
-# ContextCleaner
+# Context Cleaner
 
 [Leer en Español](./README%5BES%5D.md)
 
-**ContextCleaner** is a powerful VS Code extension designed to help developers maintain a clean and efficient development environment. It goes beyond simple temporary file deletion, offering advanced tools for managing IDE context, browser sessions, network settings, and AI configuration.
+[![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/yeoudev.contextcleaner?label=VS%20Code%20Marketplace&logo=visual-studio-code)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
+[![Open VSX](https://img.shields.io/open-vsx/v/yeoudev/contextcleaner?label=Open%20VSX&logo=eclipse-ide)](https://open-vsx.org/extension/yeoudev/contextcleaner)
+
+**Context Cleaner** is a powerful VS Code extension designed to help developers maintain a clean and efficient development environment. It goes beyond simple temporary file deletion, offering advanced tools for managing IDE context, browser sessions, network settings, and AI configuration.
 
 ## Features
 
 ###  System Cleaner
 Keep your development machine running smoothly by removing unnecessary clutter.
-*   **Temp Files**: Cleans system temporary files.
+*   **Targeted Cleaning**: Automatically detects if you are using VS Code, Cursor, or Antigravity and cleans *only* the files relevant to that tool.
+*   **Deep Clean**: CAUTION: Performs a system-wide clean of all development tools traces. Data will be permanently deleted.
+*   **Temp Files**: Cleans system temporary files (skipped in "Targeted" mode for safety).
 *   **Prefetch**: Clears Windows prefetch data to potentially improve privacy/performance.
 *   **Application Traces**: Specifically targets cache and traces from development tools like Antigravity, JetBrains IDEs, VS Code, and Cursor.
-*   **Dry Run Support**: Preview what will be deleted before taking action.
+*   **Smart Protections**: Automatically protects sensitive configuration files (like `antigravity/knowledge` and `user_settings`) and **Extensions** folders from accidental deletion.
+*   **Safe "Dry Run"**: An delete mode that *sumarize* the deleted files. Use this to sumarize deletions
 
 ###  Session Manager
 Manage and safeguard your browser and application profiles.
@@ -26,8 +32,9 @@ Manage the "memory" of your IDE to fix state-related bugs or free up space.
 
 ###  MCP Inspector
 Debug and inspect your Model Context Protocol (MCP) setup.
-*   **Config Reader**: Reads MCP configurations from Claude Desktop, Antigravity (Gemini CLI), and JetBrains IDEs.
+*   **Config Reader**: Smartly reads MCP configurations relevant to your **Current IDE** and **Active Workspace** (e.g. VS Code, Cursor, or Antigravity).
 *   **Active Management**: Enable or disable MCP servers directly from the extension interface. Changes are written back to your config files automatically.
+*   **Quick Refresh**: Instantly re-scan all your configuration files with a single click from the sidebar.
 *   **Workspace Aware**: Filters MCPs by relevance to your current project (Angular, React, Python, etc.).
 *   **Command Export**: Select a server to copy its launch command to the clipboard for testing or manual execution.
 
@@ -43,7 +50,9 @@ Debug and inspect your Model Context Protocol (MCP) setup.
 ## Commands
 
 *   `ContextCleaner: Main Menu` - Open the central dashboard.
-*   `ContextCleaner: System Cleaner` - Run the file cleaning utilities.
+*   `ContextCleaner: Clean Current IDE` - **NEW!** Smartly cleans only the tool you are currently using.
+*   `ContextCleaner: Deep Clean` - Wipe traces from ALL installed development tools.
+*   `ContextCleaner: System Cleaner` - (Legacy) Access advanced cleaning options.
 *   `ContextCleaner: Session Manager` - Backup or restore profiles.
 *   `ContextCleaner: Clear Workspace Context` - Reset IDE storage.
 *   `ContextCleaner: Show Active MCPs` - Inspect MCP server configurations.

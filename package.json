@@ -1,28 +1,40 @@
 {
   "name": "contextcleaner",
-  "displayName": "ContextCleaner",
+  "displayName": "Context Cleaner",
   "description": "ContextCleaner is a VS Code extension that works in Cursor Antigravity and open VS Code compatible IDEs to clean context and IDE stuff like temp files, antigravity traces, etc.",
-  "publisher": "contextcleaner-dev",
+  "publisher": "yeoudev",
   "author": {
     "name": "Antonio Cardenas",
     "email": "me@yeou.dev",
     "url": "https://github.com/antoniocardenas"
   },
-  "version": "0.1.15",
+  "version": "0.1.17",
   "repository": {
     "type": "git",
     "url": "https://github.com/antoniocardenas/ContextCleaner"
   },
   "engines": {
-    "vscode": "^1.104.0"
+    "vscode": "^1.90.0"
   },
   "icon": "resources/icon.png",
   "pricing": "Free",
+  "keywords": [
+    "ContextCleaner",
+    "Context Cleaner",
+    "cache",
+    "cleaner",
+    "mcp",
+    "antigravity"
+  ],
   "categories": [
     "AI",
     "Other"
   ],
-  "activationEvents": [],
+  "activationEvents": [
+    "onView:contextcleaner-sidebar",
+    "onCommand:contextcleaner.mainMenu",
+    "onCommand:contextcleaner.cleaner"
+  ],
   "main": "./out/extension.js",
   "contributes": {
     "viewsContainers": {
@@ -54,6 +66,14 @@
         "title": "ContextCleaner: System Cleaner"
       },
       {
+        "command": "contextcleaner.cleanCurrent",
+        "title": "ContextCleaner: Clean Current IDE"
+      },
+      {
+        "command": "contextcleaner.cleanAll",
+        "title": "ContextCleaner: Deep Clean (All IDEs)"
+      },
+      {
         "command": "contextcleaner.sessionManager",
         "title": "ContextCleaner: Session Manager"
       },
@@ -64,6 +84,10 @@
       {
         "command": "contextcleaner.showMcps",
         "title": "ContextCleaner: Show Active MCPs"
+      },
+      {
+        "command": "contextcleaner.refreshConfig",
+        "title": "ContextCleaner: Refresh MCP Config"
       }
     ]
   },
@@ -77,7 +101,7 @@
     "publish:ovsx": "npx ovsx publish"
   },
   "devDependencies": {
-    "@types/vscode": "^1.104.0",
+    "@types/vscode": "^1.90.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "22.x",
     "typescript-eslint": "^8.52.0",
