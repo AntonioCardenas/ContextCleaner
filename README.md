@@ -1,5 +1,7 @@
 # ContextCleaner
 
+[Leer en Español](./README%5BES%5D.md)
+
 **ContextCleaner** is a powerful VS Code extension designed to help developers maintain a clean and efficient development environment. It goes beyond simple temporary file deletion, offering advanced tools for managing IDE context, browser sessions, network settings, and AI configuration.
 
 ## Features
@@ -49,16 +51,11 @@ Debug and inspect your Model Context Protocol (MCP) setup.
 ## Requirements
 
 *   **VS Code**: Version 1.80.0 or higher.
-*   **OS**: Windows, macOS, or Linux (some features like Network Reset vary by OS).
+*   **OS**: Windows, macOS, or Linux.
 
 ## Extension Settings
 
 No additional configuration is required. The extension auto-detects installed browsers and standard paths.
-
-## Known Issues
-
-*   **Network Reset on macOS/Linux**: Some commands (like DNS flush) may require `sudo` and cannot be run automatically from VS Code. The extension will provide the command to run in your terminal.
-*   **Browser Locking**: Ensure browsers are fully closed before restoring a profile to avoid file lock errors.
 
 ---
 

@@ -13,4 +13,8 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 
+## [0.1.14]
+
+- **Documentation**: Removed outdated references to "Network Reset" and "Browser Locking" from README.
+
 - Initial release

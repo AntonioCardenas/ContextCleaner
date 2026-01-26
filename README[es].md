@@ -1,5 +1,7 @@
 # ContextCleaner
 
+[Read in English](./README.md)
+
 **ContextCleaner** es una potente extensión para VS Code diseñada para ayudar a los desarrolladores a mantener un entorno de desarrollo limpio y eficiente. Va más allá de la simple eliminación de archivos temporales, ofreciendo herramientas avanzadas para gestionar el contexto del IDE, sesiones de navegador, configuraciones de red y configuración de IA.
 
 ## Características
@@ -51,16 +53,11 @@ Accede a estas funciones a través de la Paleta de Comandos (`Ctrl+Shift+P` o `C
 ## Requisitos
 
 *   **VS Code**: Versión 1.80.0 o superior.
-*   **Sistema Operativo**: Windows, macOS o Linux (algunas funciones como el Restablecimiento de Red varían según el SO).
+*   **Sistema Operativo**: Windows, macOS o Linux.
 
 ## Configuración de la Extensión
 
 No se requiere configuración adicional. La extensión detecta automáticamente los navegadores instalados y las rutas estándar.
-
-## Problemas Conocidos
-
-*   **Restablecimiento de Red en macOS/Linux**: Algunos comandos (como vaciar DNS) pueden requerir `sudo` y no pueden ejecutarse automáticamente desde VS Code. La extensión proporcionará el comando para ejecutar en tu terminal.
-*   **Bloqueo de Navegador**: Asegúrate de que los navegadores estén completamente cerrados antes de restaurar un perfil para evitar errores de bloqueo de archivos.
 
 ---
 
