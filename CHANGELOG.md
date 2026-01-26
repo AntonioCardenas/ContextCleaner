@@ -4,6 +4,12 @@ All notable changes to the "contextcleaner" extension will be documented in this
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [1.2.2]
+- **New**: **View Mode Toggle**. Added a toggle button (`$(layout)`) in both the Sidebar header and Status Bar to easily switch between "Compact Mode" (Status Bar only) and "Sidebar Mode" (Activity Bar).
+- **Fix**: Resolved an issue where the extension would not be visible in the sidebar or status bar on first load (added `onStartupFinished` activation).
+- **Cleanup**: Removed redundant activation events in `package.json` to reduce warnings.
+- **Keywords**: Improved marketplace discoverability with new keywords.
+
 ## [1.2.1]
 - **New**: **Browser Recordings Manager**. Manage and auto-clean browser recordings from Antigravity. includes scheduling (Daily/Weekly) for automatic cleanup.
 - **New**: **Status Bar Shortcuts**. Added customizable status bar items for quick access to "Clean Current", "Deep Clean", "Recordings", etc.

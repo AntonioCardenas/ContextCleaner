@@ -13,6 +13,7 @@
 Mantén tu máquina de desarrollo funcionando sin problemas eliminando el desorden innecesario.
 *   **Limpieza Específica (Targeted)**: Detecta automáticamente si estás usando VS Code, Cursor o Antigravity y limpia *solo* los archivos relevantes para esa herramienta.
 *   **Limpieza Profunda (Deep Clean)**: Opción para realizar una limpieza completa de todos los rastros de herramientas de desarrollo en el sistema.
+*   **Alternar Vista (View Mode)**: **¡NUEVO!** Cambia fácilmente entre "Modo Compacto" (solo Barra de Estado) y "Modo Barra Lateral" (Activity Bar) usando el icono `$(layout)` en el encabezado o la barra de estado.
 *   **Archivos Temporales**: Limpia los archivos temporales del sistema (se salta en modo "Específico" por seguridad).
 *   **Prefetch**: Borra datos de prefetch de Windows para mejorar potencialmente la privacidad/rendimiento.
 *   **Rastros de Aplicaciones**: Apunta específicamente a la caché y rastros de herramientas de desarrollo como Antigravity, IDEs de JetBrains, VS Code y Cursor.
@@ -59,6 +60,7 @@ Accede a estas funciones a través de la Paleta de Comandos (`Ctrl+Shift+P` o `C
 *   `ContextCleaner: Main Menu` - Abrir el panel central.
 *   `ContextCleaner: Clean Current IDE` - **¡NUEVO!** Limpia inteligentemente solo la herramienta que estás usando.
 *   `ContextCleaner: Deep Clean` - Borra rastros de TODAS las herramientas de desarrollo instaladas.
+*   `ContextCleaner: Toggle View Mode` - Alternar entre modo Compacto y Barra Lateral.
 *   `ContextCleaner: Browser Recordings` - Gestionar o programar la eliminación de grabaciones del navegador.
 *   `ContextCleaner: System Cleaner` - (Legacy) Ejecutar utilidades de limpieza avanzadas.
 *   `ContextCleaner: Session Manager` - Copiar o restaurar perfiles.

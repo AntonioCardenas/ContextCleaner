@@ -13,6 +13,7 @@
 Keep your development machine running smoothly by removing unnecessary clutter.
 *   **Targeted Cleaning**: Automatically detects if you are using VS Code, Cursor, or Antigravity and cleans *only* the files relevant to that tool.
 *   **Deep Clean**: CAUTION: Performs a system-wide clean of all development tools traces. Data will be permanently deleted.
+*   **View Mode Toggle**: **NEW!** Easily switch between "Compact Mode" (Status Bar only) and "Sidebar Mode" (Activity Bar) using the `$(layout)` icon in the sidebar header or status bar.
 *   **Temp Files**: Cleans system temporary files (skipped in "Targeted" mode for safety).
 *   **Prefetch**: Clears Windows prefetch data to potentially improve privacy/performance.
 *   **Application Traces**: Specifically targets cache and traces from development tools like Antigravity, JetBrains IDEs, VS Code, and Cursor.
@@ -57,6 +58,7 @@ Debug and inspect your Model Context Protocol (MCP) setup.
 *   `ContextCleaner: Main Menu` - Open the central dashboard.
 *   `ContextCleaner: Clean Current IDE` - **NEW!** Smartly cleans only the tool you are currently using.
 *   `ContextCleaner: Deep Clean` - Wipe traces from ALL installed development tools.
+*   `ContextCleaner: Toggle View Mode` - Switch between Compact and Sidebar modes.
 *   `ContextCleaner: Browser Recordings` - Manage or schedule deletion of browser recordings.
 *   `ContextCleaner: System Cleaner` - (Legacy) Access advanced cleaning options.
 *   `ContextCleaner: Session Manager` - Backup or restore profiles.

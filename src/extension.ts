@@ -72,6 +72,15 @@ export function activate(context: vscode.ExtensionContext) {
     const mcpRefreshDisposable = vscode.commands.registerCommand('contextcleaner.refreshConfig', () => invokeRefreshMcpConfig());
     const browserRecordingsDisposable = vscode.commands.registerCommand('contextcleaner.browserRecordings', () => invokeBrowserRecordingsManager(context));
 
+	const toggleViewModeDisposable = vscode.commands.registerCommand('contextcleaner.toggleViewMode', async () => {
+		const config = vscode.workspace.getConfiguration('contextcleaner');
+		const currentMode = config.get<string>('displayLocation', 'both');
+		const newMode = currentMode === 'statusBar' ? 'both' : 'statusBar';
+		
+		await config.update('displayLocation', newMode, vscode.ConfigurationTarget.Global);
+		vscode.window.setStatusBarMessage(`Switched to ${newMode === 'statusBar' ? 'Compact' : 'Sidebar'} Mode`, 3000);
+	});
+
 	context.subscriptions.push(
         mainMenuDisposable, 
         cleanCurrentDisposable, 
@@ -80,7 +89,8 @@ export function activate(context: vscode.ExtensionContext) {
         contextDisposable, 
         mcpDisposable, 
         mcpRefreshDisposable,
-        browserRecordingsDisposable
+        browserRecordingsDisposable,
+        toggleViewModeDisposable
     );
 }
 

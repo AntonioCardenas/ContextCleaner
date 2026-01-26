@@ -33,7 +33,13 @@ export function activateStatusBar(context: vscode.ExtensionContext) {
     sessionManagerWrapper.text = "$(save) Backup";
     sessionManagerWrapper.tooltip = "ContextCleaner: Session Manager";
 
-    context.subscriptions.push(mainMenuWrapper, cleanCurrentWrapper, cleanAllWrapper, browserRecordingsWrapper, sessionManagerWrapper);
+    const toggleViewModeWrapper = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 95);
+    toggleViewModeWrapper.command = "contextcleaner.toggleViewMode";
+    toggleViewModeWrapper.text = "$(layout)";
+    toggleViewModeWrapper.tooltip = "ContextCleaner: Toggle Compact/Sidebar Mode";
+
+    context.subscriptions.push(mainMenuWrapper, cleanCurrentWrapper, cleanAllWrapper, browserRecordingsWrapper, sessionManagerWrapper, toggleViewModeWrapper);
+    toggleViewModeWrapper.show();
 
     // Initial Update
     updateStatusBar();

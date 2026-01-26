@@ -8,7 +8,7 @@
     "email": "me@yeou.dev",
     "url": "https://github.com/antoniocardenas"
   },
-  "version": "1.2.1",
+  "version": "1.2.2",
   "repository": {
     "type": "git",
     "url": "https://github.com/antoniocardenas/ContextCleaner"
@@ -24,16 +24,17 @@
     "cache",
     "cleaner",
     "mcp",
-    "antigravity"
+    "antigravity",
+    "cursor",
+    "ide",
+    "vscode"
   ],
   "categories": [
     "AI",
     "Other"
   ],
   "activationEvents": [
-    "onView:contextcleaner-sidebar",
-    "onCommand:contextcleaner.mainMenu",
-    "onCommand:contextcleaner.cleaner"
+    "onStartupFinished"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -54,6 +55,15 @@
           "id": "contextcleaner-sidebar",
           "name": "Control Panel",
           "when": "contextcleaner.showSidebar"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "contextcleaner.toggleViewMode",
+          "when": "view == contextcleaner-sidebar",
+          "group": "navigation"
         }
       ]
     },
@@ -93,6 +103,11 @@
       {
         "command": "contextcleaner.browserRecordings",
         "title": "ContextCleaner: Browser Recordings"
+      },
+      {
+        "command": "contextcleaner.toggleViewMode",
+        "title": "ContextCleaner: Toggle View Mode",
+        "icon": "$(layout)"
       }
     ],
     "configuration": {
@@ -139,6 +154,7 @@
   "scripts": {
     "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
+    "create": "npx vsce package",
     "watch": "tsc -watch -p ./",
     "pretest": "npm run compile && npm run lint",
     "lint": "eslint src",
