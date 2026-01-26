@@ -8,7 +8,7 @@
     "email": "me@yeou.dev",
     "url": "https://github.com/antoniocardenas"
   },
-  "version": "0.1.10",
+  "version": "0.1.14",
   "repository": {
     "type": "git",
     "url": "https://github.com/antoniocardenas/ContextCleaner"
@@ -16,6 +16,7 @@
   "engines": {
     "vscode": "^1.104.0"
   },
+  "icon": "resources/icon.png",
   "pricing": "Free",
   "categories": [
     "AI",
@@ -55,10 +56,6 @@
       {
         "command": "contextcleaner.sessionManager",
         "title": "ContextCleaner: Session Manager"
-      },
-      {
-        "command": "contextcleaner.regionInspector",
-        "title": "ContextCleaner: Region Inspector"
       },
       {
         "command": "contextcleaner.cleanContext",

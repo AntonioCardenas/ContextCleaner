@@ -17,11 +17,6 @@ Manage and safeguard your browser and application profiles.
 *   **Restore**: Easily restore previous sessions to the correct location.
 *   **Privacy-Focused**: Filenames are sanitized and timestamped.
 
-###  Region Inspector
-Verify your browser and network environment settings.
-*   **IP Leak Check**: Optional pre-check to verify your public IP and WebRTC leaks.
-*   **Region Verification**: Launches specific browser profiles to Google's country association page to verify how services perceive your location.
-
 ###  Context Cleaner
 Manage the "memory" of your IDE to fix state-related bugs or free up space.
 *   **Current Workspace**: Wipes extension data/state for the currently open project.
@@ -30,6 +25,7 @@ Manage the "memory" of your IDE to fix state-related bugs or free up space.
 ###  MCP Inspector
 Debug and inspect your Model Context Protocol (MCP) setup.
 *   **Config Reader**: Reads MCP configurations from Claude Desktop, Antigravity (Gemini CLI), and JetBrains IDEs.
+*   **Active Management**: Enable or disable MCP servers directly from the extension interface. Changes are written back to your config files automatically.
 *   **Workspace Aware**: Filters MCPs by relevance to your current project (Angular, React, Python, etc.).
 *   **Command Export**: Select a server to copy its launch command to the clipboard for testing or manual execution.
 
@@ -47,7 +43,6 @@ Debug and inspect your Model Context Protocol (MCP) setup.
 *   `ContextCleaner: Main Menu` - Open the central dashboard.
 *   `ContextCleaner: System Cleaner` - Run the file cleaning utilities.
 *   `ContextCleaner: Session Manager` - Backup or restore profiles.
-*   `ContextCleaner: Region Inspector` - Check region/IP status.
 *   `ContextCleaner: Clear Workspace Context` - Reset IDE storage.
 *   `ContextCleaner: Show Active MCPs` - Inspect MCP server configurations.
 

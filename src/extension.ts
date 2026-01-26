@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { invokeCleaner, invokeClearContext } from './cleaner';
 import { invokeSessionManager } from './sessionManager';
-import { invokeRegionInspector } from './region';
+
 import { invokeMcpInspector } from './mcpInspector';
 import { SidebarProvider } from './sidebarProvider';
 import { outputChannel } from './utils';
@@ -21,7 +21,7 @@ export function activate(context: vscode.ExtensionContext) {
 			[
 				{ label: "1. System Cleaner", description: "Clean Junk & Antigravity Traces", cmd: "contextcleaner.cleaner" },
 				{ label: "2. Session Manager", description: "Backup/Restore Browser Profiles", cmd: "contextcleaner.sessionManager" },
-				{ label: "3. Region Inspector", description: "Check/Change Account Region", cmd: "contextcleaner.regionInspector" },
+
                 { label: "4. Clear Context", description: "Clear Workspace Storage", cmd: "contextcleaner.cleanContext" },
                 { label: "5. Active MCPs", description: "Show running MCP Servers", cmd: "contextcleaner.showMcps" }
 			],
@@ -41,11 +41,11 @@ export function activate(context: vscode.ExtensionContext) {
 	});
 
 	const sessionDisposable = vscode.commands.registerCommand('contextcleaner.sessionManager', () => invokeSessionManager(context));
-	const regionDisposable = vscode.commands.registerCommand('contextcleaner.regionInspector', () => invokeRegionInspector());
+
     const contextDisposable = vscode.commands.registerCommand('contextcleaner.cleanContext', () => invokeClearContext(context));
     const mcpDisposable = vscode.commands.registerCommand('contextcleaner.showMcps', () => invokeMcpInspector());
 
-	context.subscriptions.push(mainMenuDisposable, cleanerDisposable, sessionDisposable, regionDisposable, contextDisposable, mcpDisposable);
+	context.subscriptions.push(mainMenuDisposable, cleanerDisposable, sessionDisposable, contextDisposable, mcpDisposable);
 }
 
 export function deactivate() {

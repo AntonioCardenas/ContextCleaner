@@ -17,11 +17,6 @@ Gestiona y salvaguarda tus perfiles de navegador y aplicaciones.
 *   **Restauración**: Restaura fácilmente sesiones anteriores a su ubicación correcta.
 *   **Enfoque en Privacidad**: Los nombres de archivo son sanitizados e incluyen marca de tiempo.
 
-### <img src="resources/icons/globe.svg" width="20" height="20" alt="globe"> Region Inspector (Inspector de Región)
-Verifica la configuración de tu entorno de navegador y red.
-*   **Comprobación de Fugas IP**: Pre-chequeo opcional para verificar tu IP pública y fugas WebRTC.
-*   **Verificación de Región**: Lanza perfiles de navegador específicos a la página de asociación de país de Google para verificar cómo los servicios perciben tu ubicación.
-
 ### <img src="resources/icons/trash.svg" width="20" height="20" alt="trash"> Context Cleaner (Limpiador de Contexto)
 Gestiona la "memoria" de tu IDE para arreglar errores de estado o liberar espacio.
 *   **Espacio de Trabajo Actual**: Borra datos/estado de extensiones para el proyecto abierto actualmente.
@@ -30,6 +25,7 @@ Gestiona la "memoria" de tu IDE para arreglar errores de estado o liberar espaci
 ### <img src="resources/icons/plugs-connected.svg" width="20" height="20" alt="mcp"> MCP Inspector (Inspector MCP)
 Depura e inspecciona tu configuración del Protocolo de Contexto de Modelos (MCP).
 *   **Lector de Configuración**: Lee configuraciones MCP de Claude Desktop, Antigravity (Gemini CLI) e IDEs de JetBrains.
+*   **Gestión Activa**: Habilita o deshabilita servidores MCP directamente desde la interfaz de la extensión. Los cambios se guardan automáticamente en tus archivos de configuración.
 *   **Consciente del Espacio de Trabajo**: Filtra MCPs por relevancia a tu proyecto actual (Angular, React, Python, etc.).
 *   **Exportar Comando**: Selecciona un servidor para copiar su comando de lanzamiento al portapapeles para pruebas o ejecución manual.
 
@@ -49,7 +45,6 @@ Accede a estas funciones a través de la Paleta de Comandos (`Ctrl+Shift+P` o `C
 *   `ContextCleaner: Main Menu` - Abrir el panel central.
 *   `ContextCleaner: System Cleaner` - Ejecutar utilidades de limpieza de archivos.
 *   `ContextCleaner: Session Manager` - Copiar o restaurar perfiles.
-*   `ContextCleaner: Region Inspector` - Verificar estado de región/IP.
 *   `ContextCleaner: Clear Workspace Context` - Restablecer almacenamiento del IDE.
 *   `ContextCleaner: Show Active MCPs` - Inspeccionar configuraciones de servidores MCP.
 
