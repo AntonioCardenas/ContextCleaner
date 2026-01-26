@@ -19,6 +19,11 @@ Keep your development machine running smoothly by removing unnecessary clutter.
 *   **Smart Protections**: Automatically protects sensitive configuration files (like `antigravity/knowledge` and `user_settings`) and **Extensions** folders from accidental deletion.
 *   **Safe "Dry Run"**: An delete mode that *sumarize* the deleted files. Use this to sumarize deletions
 
+###  Browser Recordings
+Manage the recordings created by the internal browser (Antigravity).
+*   **Manage**: View and delete recordings to free up space.
+*   **Schedule**: Set up automatic deletion (Daily or Weekly) of previous days' recordings.
+
 ###  Session Manager
 Manage and safeguard your browser and application profiles.
 *   **Backup**: Create "Light" (Cookies, Login Data, Preferences) or "Full" backups of your browser profiles (Chrome, Edge, Brave, Opera). Also supports backing up Antigravity Desktop and JetBrains IDE configurations.
@@ -52,6 +57,7 @@ Debug and inspect your Model Context Protocol (MCP) setup.
 *   `ContextCleaner: Main Menu` - Open the central dashboard.
 *   `ContextCleaner: Clean Current IDE` - **NEW!** Smartly cleans only the tool you are currently using.
 *   `ContextCleaner: Deep Clean` - Wipe traces from ALL installed development tools.
+*   `ContextCleaner: Browser Recordings` - Manage or schedule deletion of browser recordings.
 *   `ContextCleaner: System Cleaner` - (Legacy) Access advanced cleaning options.
 *   `ContextCleaner: Session Manager` - Backup or restore profiles.
 *   `ContextCleaner: Clear Workspace Context` - Reset IDE storage.
@@ -64,7 +70,36 @@ Debug and inspect your Model Context Protocol (MCP) setup.
 
 ## Extension Settings
 
-No additional configuration is required. The extension auto-detects installed browsers and standard paths.
+You can customize the extension's appearance and shortcuts in your VS Code settings:
+*   `contextcleaner.displayLocation`: strict where to display the ContextCleaner controls. Options: `statusBar`, `activityBar`, or `both` (Default: `both`).
+
+**Status Bar Customization** (only if enabled above):
+*   `contextcleaner.statusBar.showMainMenu`: Show/Hide the main menu shortcut (Default: true)
+*   `contextcleaner.statusBar.showCleanCurrent`: Show/Hide direct "Clean Current" button (Default: false)
+*   `contextcleaner.statusBar.showCleanAll`: Show/Hide direct "Deep Clean" button (Default: false)
+*   `contextcleaner.statusBar.showBrowserRecordings`: Show/Hide "Recordings" button (Default: false)
+*   `contextcleaner.statusBar.showSessionManager`: Show/Hide "Backup" button (Default: false)
+
+### Configuration Example
+
+Want a minimal setup? Add this to your `settings.json` to keep only the Activity Bar icon and hide the status bar items:
+
+```json
+{
+  "contextcleaner.displayLocation": "activityBar"
+}
+```
+
+Or if you prefer *only* the status bar but want quick access to everything:
+
+```json
+{
+  "contextcleaner.displayLocation": "statusBar",
+  "contextcleaner.statusBar.showMainMenu": true,
+  "contextcleaner.statusBar.showCleanCurrent": true,
+  "contextcleaner.statusBar.showSessionManager": true
+}
+```
 
 ---
 

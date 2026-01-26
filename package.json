@@ -8,7 +8,7 @@
     "email": "me@yeou.dev",
     "url": "https://github.com/antoniocardenas"
   },
-  "version": "0.1.17",
+  "version": "1.2.1",
   "repository": {
     "type": "git",
     "url": "https://github.com/antoniocardenas/ContextCleaner"
@@ -52,7 +52,8 @@
           "icon": "resources/icon.svg",
           "type": "webview",
           "id": "contextcleaner-sidebar",
-          "name": "Control Panel"
+          "name": "Control Panel",
+          "when": "contextcleaner.showSidebar"
         }
       ]
     },
@@ -88,8 +89,52 @@
       {
         "command": "contextcleaner.refreshConfig",
         "title": "ContextCleaner: Refresh MCP Config"
+      },
+      {
+        "command": "contextcleaner.browserRecordings",
+        "title": "ContextCleaner: Browser Recordings"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "ContextCleaner",
+      "properties": {
+        "contextcleaner.displayLocation": {
+          "type": "string",
+          "enum": [
+            "statusBar",
+            "activityBar",
+            "both"
+          ],
+          "default": "both",
+          "description": "Choose where to display the ContextCleaner controls."
+        },
+        "contextcleaner.statusBar.showMainMenu": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the ContextCleaner Main Menu shortcut in the status bar (if enabled)."
+        },
+        "contextcleaner.statusBar.showCleanCurrent": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show the 'Clean Current IDE' shortcut in the status bar (if enabled)."
+        },
+        "contextcleaner.statusBar.showCleanAll": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show the 'Deep Clean (All)' shortcut in the status bar (if enabled)."
+        },
+        "contextcleaner.statusBar.showBrowserRecordings": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show the 'Browser Recordings' shortcut in the status bar (if enabled)."
+        },
+        "contextcleaner.statusBar.showSessionManager": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show the 'Session Manager' shortcut in the status bar (if enabled)."
+        }
+      }
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",

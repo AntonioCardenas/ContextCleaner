@@ -1,13 +1,20 @@
 import * as vscode from 'vscode';
 import { invokeCleaner, invokeClearContext } from './cleaner';
 import { invokeSessionManager } from './sessionManager';
-
 import { invokeMcpInspector, invokeRefreshMcpConfig } from './mcpInspector';
 import { SidebarProvider } from './sidebarProvider';
 import { outputChannel } from './utils';
+import { invokeBrowserRecordingsManager, checkScheduledBrowserRecordingClean } from './browserRecordings';
+import { activateStatusBar } from './statusBar';
 
 export function activate(context: vscode.ExtensionContext) {
 	console.log('Congratulations, your extension "contextcleaner" is now active!');
+
+    // Initialize Status Bar
+    activateStatusBar(context);
+
+    // Check for scheduled background tasks
+    checkScheduledBrowserRecordingClean(context).catch(err => console.error(err));
 
     // Register Sidebar Provider
     const sidebarProvider = new SidebarProvider(context.extensionUri);
@@ -22,9 +29,9 @@ export function activate(context: vscode.ExtensionContext) {
 				{ label: "1. Clean Current IDE Only", description: "Safe - Targets only the active editor", cmd: "contextcleaner.cleanCurrent" },
                 { label: "2. Deep Clean (All IDEs)", description: "CAUTION - Targets ALL development tools", cmd: "contextcleaner.cleanAll" },
 				{ label: "3. Session Manager", description: "Backup/Restore Browser Profiles", cmd: "contextcleaner.sessionManager" },
-
                 { label: "4. Clear Context", description: "Clear Workspace Storage", cmd: "contextcleaner.cleanContext" },
-                { label: "5. Active MCPs", description: "Show running MCP Servers", cmd: "contextcleaner.showMcps" }
+                { label: "5. Active MCPs", description: "Show running MCP Servers", cmd: "contextcleaner.showMcps" },
+                { label: "6. Browser Recordings", description: "Manage or Schedule Deletion", cmd: "contextcleaner.browserRecordings" }
 			],
 			{ placeHolder: "Antigravity Cleaner Main Menu" }
 		);
@@ -63,8 +70,18 @@ export function activate(context: vscode.ExtensionContext) {
     const contextDisposable = vscode.commands.registerCommand('contextcleaner.cleanContext', () => invokeClearContext(context));
     const mcpDisposable = vscode.commands.registerCommand('contextcleaner.showMcps', () => invokeMcpInspector());
     const mcpRefreshDisposable = vscode.commands.registerCommand('contextcleaner.refreshConfig', () => invokeRefreshMcpConfig());
+    const browserRecordingsDisposable = vscode.commands.registerCommand('contextcleaner.browserRecordings', () => invokeBrowserRecordingsManager(context));
 
-	context.subscriptions.push(mainMenuDisposable, cleanCurrentDisposable, cleanAllDisposable, sessionDisposable, contextDisposable, mcpDisposable, mcpRefreshDisposable);
+	context.subscriptions.push(
+        mainMenuDisposable, 
+        cleanCurrentDisposable, 
+        cleanAllDisposable, 
+        sessionDisposable, 
+        contextDisposable, 
+        mcpDisposable, 
+        mcpRefreshDisposable,
+        browserRecordingsDisposable
+    );
 }
 
 export function deactivate() {

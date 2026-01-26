@@ -19,6 +19,11 @@ Mantén tu máquina de desarrollo funcionando sin problemas eliminando el desord
 *   **Protecciones Inteligentes**: Protege automáticamente archivos de configuración sensibles (como `antigravity/knowledge` y `user_settings`) contra el borrado accidental.
 *   **Modo "Solo Analizar" Seguro**: Un verdadero modo de prueba que garantiza cero pérdida de datos mientras te permite previsualizar exactamente qué se limpiará.
 
+### <img src="resources/icons/globe.svg" width="20" height="20" alt="globe"> Browser Recordings (Grabaciones de Navegador)
+Gestiona las grabaciones creadas por el navegador interno (Antigravity).
+*   **Gestionar**: Visualiza y elimina grabaciones para liberar espacio.
+*   **Programar**: Configura la eliminación automática (Diaria o Semanal) de las grabaciones de días anteriores.
+
 ### <img src="resources/icons/floppy-disk.svg" width="20" height="20" alt="save"> Session Manager (Gestor de Sesiones)
 Gestiona y salvaguarda tus perfiles de navegador y aplicaciones.
 *   **Copia de Seguridad**: Crea copias "Ligeras" (Cookies, Datos de Acceso, Preferencias) o "Completas" de tus perfiles de navegador (Chrome, Edge, Brave, Opera). También soporta copias de seguridad de Antigravity Desktop y configuraciones de IDEs JetBrains.
@@ -54,6 +59,7 @@ Accede a estas funciones a través de la Paleta de Comandos (`Ctrl+Shift+P` o `C
 *   `ContextCleaner: Main Menu` - Abrir el panel central.
 *   `ContextCleaner: Clean Current IDE` - **¡NUEVO!** Limpia inteligentemente solo la herramienta que estás usando.
 *   `ContextCleaner: Deep Clean` - Borra rastros de TODAS las herramientas de desarrollo instaladas.
+*   `ContextCleaner: Browser Recordings` - Gestionar o programar la eliminación de grabaciones del navegador.
 *   `ContextCleaner: System Cleaner` - (Legacy) Ejecutar utilidades de limpieza avanzadas.
 *   `ContextCleaner: Session Manager` - Copiar o restaurar perfiles.
 *   `ContextCleaner: Clear Workspace Context` - Restablecer almacenamiento del IDE.
@@ -66,7 +72,13 @@ Accede a estas funciones a través de la Paleta de Comandos (`Ctrl+Shift+P` o `C
 
 ## Configuración de la Extensión
 
-No se requiere configuración adicional. La extensión detecta automáticamente los navegadores instalados y las rutas estándar.
+Puedes personalizar los atajos de la **Barra de Estado** en la configuración de VS Code:
+
+*   `contextcleaner.statusBar.showMainMenu`: Mostrar/Ocultar el atajo del menú principal (Predeterminado: true)
+*   `contextcleaner.statusBar.showCleanCurrent`: Mostrar/Ocultar botón directo de "Limpiar Actual" (Predeterminado: false)
+*   `contextcleaner.statusBar.showCleanAll`: Mostrar/Ocultar botón directo de "Limpieza Profunda" (Predeterminado: false)
+*   `contextcleaner.statusBar.showBrowserRecordings`: Mostrar/Ocultar botón de "Grabaciones" (Predeterminado: false)
+*   `contextcleaner.statusBar.showSessionManager`: Mostrar/Ocultar botón de "Copia de Seguridad" (Predeterminado: false)
 
 ---
 

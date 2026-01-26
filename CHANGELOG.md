@@ -4,7 +4,13 @@ All notable changes to the "contextcleaner" extension will be documented in this
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
-## [0.1.17]
+## [1.2.1]
+- **New**: **Browser Recordings Manager**. Manage and auto-clean browser recordings from Antigravity. includes scheduling (Daily/Weekly) for automatic cleanup.
+- **New**: **Status Bar Shortcuts**. Added customizable status bar items for quick access to "Clean Current", "Deep Clean", "Recordings", etc.
+- **Config**: Added configuration settings (`contextcleaner.statusBar.*`) to toggle visibility of status bar items.
+- **UI**: Added "Browser Recordings" section to the sidebar.
+
+## [1.1.17]
 
 - **New**: **Targeted Cleaning** ("Clean Current IDE"). The system now detects whether you are running in VS Code, Cursor, or Antigravity and cleans *only* the junk relevant to your active environment.
 - **New**: **Deep Clean** ("Clean All"). A dedicated option to wipe all traces from all installed IDEs at once.

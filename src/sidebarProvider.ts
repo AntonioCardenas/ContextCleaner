@@ -117,6 +117,9 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
                     <h3>Tools</h3>
                     <button onclick="run('contextcleaner.showMcps')"><img src="${plugsIconUri}" alt=""/> Active MCPs</button>
                     <button onclick="run('contextcleaner.refreshConfig')"><img src="${refreshIconUri}" alt=""/> Refresh Configs</button>
+
+                    <h3>Recordings</h3>
+                    <button onclick="run('contextcleaner.browserRecordings')"><img src="${globeIconUri}" alt=""/> Browser Recordings</button>
                 </div>
 
                 <script>
