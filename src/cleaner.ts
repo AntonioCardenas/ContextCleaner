@@ -58,7 +58,7 @@ export async function invokeCleaner(dryRun: boolean) {
         location: vscode.ProgressLocation.Notification,
         title: `ContextCleaner: ${dryRun ? 'Dry Run' : 'Cleaning'}`,
         cancellable: false
-    }, async (progress) => {
+    }, async (progress: vscode.Progress<{ message?: string }>) => {
         
         progress.report({ message: "Cleaning System Temp..." });
         await clearJunk(paths.temp, "Temp Files", dryRun);
@@ -122,7 +122,7 @@ export async function invokeClearContext(context: vscode.ExtensionContext) {
         }
     );
 
-    if (!choice) return;
+    if (!choice) {return;}
 
     // Confirm Action
     const confirm = await vscode.window.showWarningMessage(
@@ -131,7 +131,7 @@ export async function invokeClearContext(context: vscode.ExtensionContext) {
         "Yes, Clean It"
     );
 
-    if (confirm !== "Yes, Clean It") return;
+    if (confirm !== "Yes, Clean It") {return;}
 
     outputChannel.show();
     log(`Starting Context Clean: ${choice.label}`);
@@ -168,8 +168,17 @@ export async function invokeClearContext(context: vscode.ExtensionContext) {
         // Safety check to ensure we are actually in a workspaceStorage folder
         if (path.basename(path.dirname(currentWorkspaceRoot)) === 'workspaceStorage') {
              await cleanFn(currentWorkspaceRoot, "Current Workspace Storage");
-             vscode.window.showInformationMessage("Current Workspace Context Cleared. Reload Window to take effect.", "Reload").then(r => {
-                 if (r === "Reload") vscode.commands.executeCommand("workbench.action.reloadWindow");
+             
+             // Also clean .gemini/antigravity/brain/ from the workspace root
+             const workspaceFolders = vscode.workspace.workspaceFolders;
+             if (workspaceFolders && workspaceFolders.length > 0) {
+                 const workspaceRoot = workspaceFolders[0].uri.fsPath;
+                 const antigravityBrainPath = path.join(workspaceRoot, '.gemini', 'antigravity', 'brain');
+                 await cleanFn(antigravityBrainPath, "Antigravity Brain Data");
+             }
+             
+             vscode.window.showInformationMessage("Current Workspace Context Cleared. Reload Window to take effect.", "Reload").then((r: string | undefined) => {
+                 if (r === "Reload") {vscode.commands.executeCommand("workbench.action.reloadWindow");}
              });
         } else {
             log(`[ERROR] Unsafe path detected: ${currentWorkspaceRoot}`);

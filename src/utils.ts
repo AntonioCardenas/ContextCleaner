@@ -36,7 +36,7 @@ export function getEditorPaths(): EditorPaths[] {
     // Helper to add editor if path exists
     const checkAndAdd = (name: string, p1: string, p2?: string) => {
         let targets = [p1];
-        if (p2) targets.push(p2);
+        if (p2) {targets.push(p2);}
         
         for (const t of targets) {
              if (fs.existsSync(t)) {
@@ -58,15 +58,69 @@ export function getEditorPaths(): EditorPaths[] {
         checkAndAdd("Cursor", path.join(p.roaming, 'Cursor'));
         checkAndAdd("VSCodium", path.join(p.roaming, 'VSCodium'));
         checkAndAdd("Windsurf", path.join(p.roaming, 'Windsurf'));
+        // Antigravity (Gemini CLI)
+        const antigravityPath = path.join(homeDir, '.gemini');
+        if (fs.existsSync(antigravityPath)) {
+            editors.push({
+                name: "Antigravity",
+                configPath: antigravityPath,
+                cachePath: path.join(antigravityPath, 'cache')
+            });
+        }
+        // JetBrains IDEs
+        const jetbrainsPath = path.join(p.roaming, 'JetBrains');
+        if (fs.existsSync(jetbrainsPath)) {
+            editors.push({
+                name: "JetBrains",
+                configPath: jetbrainsPath,
+                cachePath: path.join(p.local, 'JetBrains')
+            });
+        }
     } else if (isMac) {
         checkAndAdd("VSCode", path.join(p.roaming, 'Code'));
         checkAndAdd("Cursor", path.join(p.roaming, 'Cursor'));
         checkAndAdd("VSCodium", path.join(p.roaming, 'VSCodium'));
         checkAndAdd("Windsurf", path.join(p.roaming, 'Windsurf'));
+        // Antigravity (Gemini CLI)
+        const antigravityPath = path.join(homeDir, '.gemini');
+        if (fs.existsSync(antigravityPath)) {
+            editors.push({
+                name: "Antigravity",
+                configPath: antigravityPath,
+                cachePath: path.join(homeDir, 'Library/Caches', 'Antigravity')
+            });
+        }
+        // JetBrains IDEs
+        const jetbrainsPath = path.join(homeDir, 'Library/Application Support/JetBrains');
+        if (fs.existsSync(jetbrainsPath)) {
+            editors.push({
+                name: "JetBrains",
+                configPath: jetbrainsPath,
+                cachePath: path.join(homeDir, 'Library/Caches/JetBrains')
+            });
+        }
     } else {
         checkAndAdd("VSCode", path.join(p.roaming, 'Code'));
         checkAndAdd("Cursor", path.join(p.roaming, 'Cursor'));
         checkAndAdd("VSCodium", path.join(p.roaming, 'VSCodium'));
+        // Antigravity (Gemini CLI)
+        const antigravityPath = path.join(homeDir, '.gemini');
+        if (fs.existsSync(antigravityPath)) {
+            editors.push({
+                name: "Antigravity",
+                configPath: antigravityPath,
+                cachePath: path.join(homeDir, '.cache', 'antigravity')
+            });
+        }
+        // JetBrains IDEs
+        const jetbrainsPath = path.join(homeDir, '.config/JetBrains');
+        if (fs.existsSync(jetbrainsPath)) {
+            editors.push({
+                name: "JetBrains",
+                configPath: jetbrainsPath,
+                cachePath: path.join(homeDir, '.cache/JetBrains')
+            });
+        }
     }
     
     return editors;

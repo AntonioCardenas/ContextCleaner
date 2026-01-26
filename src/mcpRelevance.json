@@ -1,0 +1,133 @@
+{
+    "mcpServers": {
+        "angular-cli": [
+            "angular"
+        ],
+        "angular": [
+            "angular"
+        ],
+        "ng": [
+            "angular"
+        ],
+        "react": [
+            "react",
+            "next"
+        ],
+        "next": [
+            "next",
+            "react"
+        ],
+        "vue": [
+            "vue"
+        ],
+        "nuxt": [
+            "vue"
+        ],
+        "python": [
+            "python"
+        ],
+        "pip": [
+            "python"
+        ],
+        "uv": [
+            "python"
+        ],
+        "poetry": [
+            "python"
+        ],
+        "conda": [
+            "python"
+        ],
+        "go": [
+            "go"
+        ],
+        "gopls": [
+            "go"
+        ],
+        "rust": [
+            "rust"
+        ],
+        "cargo": [
+            "rust"
+        ],
+        "rustup": [
+            "rust"
+        ],
+        "dotnet": [
+            "dotnet"
+        ],
+        "nuget": [
+            "dotnet"
+        ],
+        "csharp": [
+            "dotnet"
+        ],
+        "omnisharp": [
+            "dotnet"
+        ],
+        "node": [
+            "node",
+            "react",
+            "vue",
+            "angular",
+            "next"
+        ],
+        "npm": [
+            "node",
+            "react",
+            "vue",
+            "angular",
+            "next"
+        ],
+        "yarn": [
+            "node",
+            "react",
+            "vue",
+            "angular",
+            "next"
+        ],
+        "pnpm": [
+            "node",
+            "react",
+            "vue",
+            "angular",
+            "next"
+        ],
+        "typescript": [
+            "node",
+            "react",
+            "vue",
+            "angular",
+            "next"
+        ],
+        "eslint": [
+            "node",
+            "react",
+            "vue",
+            "angular",
+            "next"
+        ]
+    },
+    "universal": [
+        "filesystem",
+        "fs",
+        "git",
+        "github",
+        "gitlab",
+        "memory",
+        "fetch",
+        "brave",
+        "search",
+        "puppeteer",
+        "playwright",
+        "docker",
+        "kubernetes",
+        "postgres",
+        "mysql",
+        "mongodb",
+        "redis",
+        "sqlite",
+        "sequential-thinking",
+        "everything"
+    ]
+}

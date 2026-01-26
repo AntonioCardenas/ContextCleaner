@@ -1,23 +1,48 @@
 {
   "name": "contextcleaner",
   "displayName": "ContextCleaner",
-  "description": "VS Code extension to clean context and IDE stuff like temp files, antigravity traces, etc.",
+  "description": "ContextCleaner is a VS Code extension that works in Cursor Antigravity and open VS Code compatible IDEs to clean context and IDE stuff like temp files, antigravity traces, etc.",
   "publisher": "contextcleaner-dev",
   "author": {
     "name": "Antonio Cardenas",
     "email": "me@yeou.dev",
     "url": "https://github.com/antoniocardenas"
   },
-  "version": "0.0.1",
-  "engines": {
-    "vscode": "^1.108.1"
+  "version": "0.1.10",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/antoniocardenas/ContextCleaner"
   },
+  "engines": {
+    "vscode": "^1.104.0"
+  },
+  "pricing": "Free",
   "categories": [
+    "AI",
     "Other"
   ],
   "activationEvents": [],
   "main": "./out/extension.js",
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "contextcleaner-view-container",
+          "title": "ContextCleaner",
+          "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "contextcleaner-view-container": [
+        {
+          "icon": "resources/icon.svg",
+          "type": "webview",
+          "id": "contextcleaner-sidebar",
+          "name": "Control Panel"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "contextcleaner.mainMenu",
@@ -30,10 +55,6 @@
       {
         "command": "contextcleaner.sessionManager",
         "title": "ContextCleaner: Session Manager"
-      },
-      {
-        "command": "contextcleaner.networkTools",
-        "title": "ContextCleaner: Network Tools"
       },
       {
         "command": "contextcleaner.regionInspector",
@@ -59,7 +80,7 @@
     "publish:ovsx": "npx ovsx publish"
   },
   "devDependencies": {
-    "@types/vscode": "^1.108.1",
+    "@types/vscode": "^1.104.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "22.x",
     "typescript-eslint": "^8.52.0",

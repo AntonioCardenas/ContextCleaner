@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
-import * as child_process from 'child_process';
+import * as childProcess from 'child_process';
 import { getPaths, log, isWin, isMac, isLinux, homeDir } from './utils';
 
 interface BrowserProfile {
@@ -57,8 +57,8 @@ async function getBrowserProfiles(browserName: string, userDataPath: string): Pr
                 try {
                     const content = await fs.promises.readFile(prefPath, 'utf8');
                     const json = JSON.parse(content);
-                    if (json.account_info && json.account_info.length > 0) email = json.account_info[0].email;
-                    else if (json.google && json.google.services && json.google.services.username) email = json.google.services.username;
+                    if (json.account_info && json.account_info.length > 0) {email = json.account_info[0].email;}
+                    else if (json.google && json.google.services && json.google.services.username) {email = json.google.services.username;}
                 } catch (e) { }
             }
             profiles.push({ browser: browserName, name: dir.name, path: fullPath, email: email });
@@ -95,7 +95,7 @@ export async function invokeRegionInspector() {
         { placeHolder: "Select Profile to Inspect" }
     );
 
-    if (!selected) return;
+    if (!selected) {return;}
 
     const target = selected.profile;
     const url = "https://policies.google.com/country-association-form";
@@ -131,7 +131,7 @@ function launchBrowser(target: BrowserProfile, url: string) {
     }
 
     if (cmd) {
-        const child = child_process.spawn(cmd, args, { detached: true, stdio: 'ignore' });
+        const child = childProcess.spawn(cmd, args, { detached: true, stdio: 'ignore' });
         child.unref();
     } else {
         throw new Error("Browser not supported for auto-launch");

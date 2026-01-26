@@ -2,6 +2,8 @@ import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
 import { isWin, isMac, homeDir, log, outputChannel } from './utils';
+import { detectWorkspaceType, ProjectType } from './workspaceDetector';
+import mcpRelevance from './mcpRelevance.json';
 
 interface McpServerConfig {
     command: string;
@@ -13,65 +15,187 @@ interface McpConfig {
     mcpServers: { [key: string]: McpServerConfig };
 }
 
+interface McpQuickPickItem extends vscode.QuickPickItem {
+    isRelevant: boolean;
+    serverName: string;
+}
+
+/**
+ * Check if an MCP server name is relevant to the given project types.
+ */
+function isMcpRelevant(serverName: string, projectTypes: ProjectType[]): boolean {
+    const lowerName = serverName.toLowerCase();
+    
+    // Check universal MCPs first (always relevant)
+    for (const universal of mcpRelevance.universal) {
+        if (lowerName.includes(universal.toLowerCase())) {
+            return true;
+        }
+    }
+    
+    // Check project-specific MCPs
+    for (const [mcpPattern, relevantTypes] of Object.entries(mcpRelevance.mcpServers)) {
+        if (lowerName.includes(mcpPattern.toLowerCase())) {
+            // Check if any of the MCP's relevant types match the project types
+            for (const relevantType of relevantTypes) {
+                if (projectTypes.includes(relevantType as ProjectType)) {
+                    return true;
+                }
+            }
+        }
+    }
+    
+    // If project type is unknown, all MCPs are considered relevant
+    if (projectTypes.includes('unknown')) {
+        return true;
+    }
+    
+    return false;
+}
+
 export async function invokeMcpInspector() {
     outputChannel.show();
     log("Inspecting MCP Configurations...");
-
-    const configs: { name: string, path: string }[] = [];
     
-    // 1. Claude Desktop Config
-    const claudePath = isWin ? path.join(process.env.APPDATA || '', 'Claude', 'claude_desktop_config.json') :
-                       isMac ? path.join(homeDir, 'Library/Application Support/Claude/claude_desktop_config.json') :
-                       null; // Linux TBD
+    try {
+        // Detect workspace type
+        const workspaceInfo = await detectWorkspaceType();
+        log(`Detected project type(s): ${workspaceInfo.types.join(', ')}`);
+        
+        const configs: { name: string, path: string }[] = [];
+        
+        // 1. Claude Desktop Config
+        const claudePath = isWin ? path.join(process.env.APPDATA || '', 'Claude', 'claude_desktop_config.json') :
+                           isMac ? path.join(homeDir, 'Library/Application Support/Claude/claude_desktop_config.json') :
+                           path.join(homeDir, '.config', 'Claude', 'claude_desktop_config.json');
 
-    if (claudePath && fs.existsSync(claudePath)) {
-        configs.push({ name: "Claude Desktop", path: claudePath });
-    }
+        if (claudePath && fs.existsSync(claudePath)) {
+            configs.push({ name: "Claude Desktop", path: claudePath });
+        }
 
-    // 2. VS Code Settings (User) - rough check for `mcpServers` key if it existed in settings.json
-    // This is harder to parse directly from the settings file without JSONC parser, relying on VS Code API if possible or user settings path.
-    // For now, let's just inspect the Claude one which is the standard "registry".
-    
-    if (configs.length === 0) {
-        vscode.window.showInformationMessage("No standard MCP configuration files found (checked Claude Desktop).");
-        return;
-    }
+        // 2. VS Code MCP settings (if using Cline/Continue extensions)
+        const vscodeSettingsPath = path.join(homeDir, '.vscode', 'mcp.json');
+        if (fs.existsSync(vscodeSettingsPath)) {
+            configs.push({ name: "VS Code MCP", path: vscodeSettingsPath });
+        }
 
-    const items: vscode.QuickPickItem[] = [];
+        // 3. Antigravity / Gemini CLI Config
+        const antigravityPath = path.join(homeDir, '.gemini', 'antigravity', 'mcp_config.json');
+        if (fs.existsSync(antigravityPath)) {
+            configs.push({ name: "Antigravity (Gemini)", path: antigravityPath });
+        }
 
-    for (const c of configs) {
-        try {
-            const content = await fs.promises.readFile(c.path, 'utf8');
-            const json = JSON.parse(content) as McpConfig;
-            
-            if (json.mcpServers) {
-                for (const [serverName, config] of Object.entries(json.mcpServers)) {
-                    items.push({
-                        label: `$(server) ${serverName}`,
-                        description: c.name,
-                        detail: `${config.command} ${config.args.join(' ')}`
-                    });
+        // 4. Cursor IDE Config
+        const cursorPath = path.join(homeDir, '.cursor', 'mcp.json');
+        if (fs.existsSync(cursorPath)) {
+            configs.push({ name: "Cursor", path: cursorPath });
+        }
+
+        // 5. WebStorm / JetBrains IDEs MCP Config
+        const jetbrainsConfigDir = isMac 
+            ? path.join(homeDir, 'Library', 'Application Support', 'JetBrains')
+            : isWin 
+                ? path.join(process.env.APPDATA || '', 'JetBrains')
+                : path.join(homeDir, '.config', 'JetBrains');
+        
+        if (fs.existsSync(jetbrainsConfigDir)) {
+            try {
+                const jetbrainsDirs = await fs.promises.readdir(jetbrainsConfigDir);
+                // Look for WebStorm, IntelliJ, PyCharm, etc
+                for (const dir of jetbrainsDirs) {
+                    const mcpConfigPath = path.join(jetbrainsConfigDir, dir, 'options', 'mcp.json');
+                    if (fs.existsSync(mcpConfigPath)) {
+                        configs.push({ name: `JetBrains (${dir})`, path: mcpConfigPath });
+                    }
+                    // Also check for AI Assistant MCP settings
+                    const aiAssistantPath = path.join(jetbrainsConfigDir, dir, 'options', 'aiAssistant.xml');
+                    if (fs.existsSync(aiAssistantPath)) {
+                        // Note: XML parsing would be needed - for now just flag it exists
+                        log(`Found JetBrains AI Assistant config at ${aiAssistantPath}`);
+                    }
                 }
+            } catch (e) {
+                // Ignore errors reading JetBrains config
             }
-        } catch (e: any) {
-            log(`Error reading ${c.name}: ${e.message}`);
         }
-    }
-
-    if (items.length === 0) {
-        vscode.window.showInformationMessage("No active MCP servers found in configurations.");
-        return;
-    }
-
-    vscode.window.showQuickPick(items, {
-        placeHolder: "Active MCP Servers (Select to copy command)",
-        matchOnDetail: true
-    }).then(selected => {
-        if (selected && selected.detail) {
-            vscode.env.clipboard.writeText(selected.detail);
-            vscode.window.showInformationMessage(`Copied command for ${selected.label}`);
+        
+        if (configs.length === 0) {
+            log("No MCP configuration files found (checked Claude, VS Code, Cursor, Antigravity, JetBrains).");
+            vscode.window.showInformationMessage("No MCP configuration files found (checked Claude, VS Code, Cursor, Antigravity, JetBrains).");
+            return;
         }
-    });
 
-    log(`Found ${items.length} MCP servers.`);
+        log(`Found ${configs.length} configuration file(s) to check.`);
+
+        const relevantItems: McpQuickPickItem[] = [];
+        const otherItems: McpQuickPickItem[] = [];
+
+        for (const c of configs) {
+            try {
+                const content = await fs.promises.readFile(c.path, 'utf8');
+                const json = JSON.parse(content) as McpConfig;
+                
+                if (json.mcpServers) {
+                    for (const [serverName, config] of Object.entries(json.mcpServers)) {
+                        const isRelevant = isMcpRelevant(serverName, workspaceInfo.types);
+                        const item: McpQuickPickItem = {
+                            label: `${isRelevant ? '$(check)' : '$(circle-slash)'} ${serverName}`,
+                            description: c.name,
+                            detail: `${config.command} ${config.args.join(' ')}`,
+                            isRelevant,
+                            serverName
+                        };
+                        
+                        if (isRelevant) {
+                            relevantItems.push(item);
+                        } else {
+                            otherItems.push(item);
+                        }
+                    }
+                }
+            } catch (e: any) {
+                log(`Error reading ${c.name}: ${e.message}`);
+            }
+        }
+
+        // Combine with separators
+        const allItems: (McpQuickPickItem | vscode.QuickPickItem)[] = [];
+        
+        if (relevantItems.length > 0) {
+            allItems.push({ 
+                label: `$(star) Relevant for ${workspaceInfo.types.join(', ')}`, 
+                kind: vscode.QuickPickItemKind.Separator 
+            } as vscode.QuickPickItem);
+            allItems.push(...relevantItems);
+        }
+        
+        if (otherItems.length > 0) {
+            allItems.push({ 
+                label: '$(circle-slash) Other MCPs', 
+                kind: vscode.QuickPickItemKind.Separator 
+            } as vscode.QuickPickItem);
+            allItems.push(...otherItems);
+        }
+
+        if (allItems.length === 0) {
+            log("No active MCP servers found in any configuration.");
+            vscode.window.showInformationMessage("No active MCP servers found in configurations.");
+            return;
+        }
+
+        vscode.window.showQuickPick(allItems, {
+            placeHolder: `Active MCP Servers (${relevantItems.length} relevant, ${otherItems.length} other)`,
+            matchOnDetail: true
+        }).then(selected => {
+            if (selected && 'detail' in selected && selected.detail) {
+                vscode.env.clipboard.writeText(selected.detail);
+                vscode.window.showInformationMessage(`Copied command for ${selected.label}`);
+            }
+        });
+
+        log(`Found ${relevantItems.length + otherItems.length} MCP servers (${relevantItems.length} relevant to this workspace).`);
+    } catch (error: any) {
+        log(`Error during inspection: ${error.message}`);
+        vscode.window.showErrorMessage(`MCP Inspector Error: ${error.message}`);
+    }
 }

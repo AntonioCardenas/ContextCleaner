@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
-import { getPaths, log, isWin, isMac, isLinux, homeDir } from './utils';
+import { getPaths, log, isWin, isMac, homeDir } from './utils';
 
 // Helper types
 interface BrowserProfile {
@@ -84,16 +84,18 @@ async function getBrowserProfiles(browserName: string, userDataPath: string): Pr
 
 export async function invokeSessionManager(context: vscode.ExtensionContext) {
     const action = await vscode.window.showQuickPick(
-        ["Backup Browser Profile", "Backup Antigravity App", "Restore Profile/App"],
+        ["Backup Browser Profile", "Backup Antigravity App", "Backup JetBrains IDE", "Restore Profile/App"],
         { placeHolder: "Select Session Manager Action" }
     );
 
-    if (!action) return;
+    if (!action) {return;}
 
     if (action === "Backup Browser Profile") {
         await backupBrowserProfile(context);
     } else if (action === "Backup Antigravity App") {
         await backupAntigravityApp(context);
+    } else if (action === "Backup JetBrains IDE") {
+        await backupJetBrainsIDE(context);
     } else if (action === "Restore Profile/App") {
         await restoreSession(context);
     }
@@ -135,14 +137,14 @@ async function backupBrowserProfile(context: vscode.ExtensionContext) {
         { placeHolder: "Select Profile to Backup" }
     );
 
-    if (!selectedProfile) return;
+    if (!selectedProfile) {return;}
 
     const mode = await vscode.window.showQuickPick(
         [{ label: "Light", description: "~20MB (Login & Sessions)" }, { label: "Full", description: "~500MB+ (Entire Profile)" }],
         { placeHolder: "Select Backup Mode" }
     );
 
-    if (!mode) return;
+    if (!mode) {return;}
 
     const p = selectedProfile.profile;
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -250,6 +252,72 @@ async function backupAntigravityApp(context: vscode.ExtensionContext) {
     });
 }
 
+async function backupJetBrainsIDE(context: vscode.ExtensionContext) {
+    const paths = getPaths();
+    // JetBrains config paths per platform
+    let jetbrainsPath = isMac 
+        ? path.join(homeDir, 'Library/Application Support/JetBrains')
+        : isWin 
+            ? path.join(paths.roaming, 'JetBrains')
+            : path.join(homeDir, '.config/JetBrains');
+
+    if (!fs.existsSync(jetbrainsPath)) {
+        vscode.window.showWarningMessage("No JetBrains IDE configurations found.");
+        return;
+    }
+
+    // List available IDE configs
+    const dirs = await fs.promises.readdir(jetbrainsPath, { withFileTypes: true });
+    const ideConfigs = dirs.filter(d => d.isDirectory()).map(d => ({
+        label: d.name,
+        description: path.join(jetbrainsPath, d.name),
+        path: path.join(jetbrainsPath, d.name)
+    }));
+
+    if (ideConfigs.length === 0) {
+        vscode.window.showWarningMessage("No JetBrains IDE configurations found.");
+        return;
+    }
+
+    const selectedIDE = await vscode.window.showQuickPick(ideConfigs, {
+        placeHolder: "Select JetBrains IDE to Backup"
+    });
+
+    if (!selectedIDE) {return;}
+
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const sessionDataPath = await getSessionDataPath(context);
+    const dest = path.join(sessionDataPath, "JetBrains", `${selectedIDE.label}_${timestamp}`);
+
+    log(`Backing up JetBrains IDE (${selectedIDE.label}) to ${dest}...`);
+
+    await vscode.window.withProgress({
+        location: vscode.ProgressLocation.Notification,
+        title: `Backing up ${selectedIDE.label}...`,
+        cancellable: false
+    }, async () => {
+        try {
+            await fs.promises.mkdir(dest, { recursive: true });
+            await fs.promises.cp(selectedIDE.path, dest, { recursive: true });
+
+            const meta: BackupMeta = {
+                Browser: `JetBrains ${selectedIDE.label}`,
+                ProfileName: selectedIDE.label,
+                Email: "IDE Config",
+                Date: timestamp,
+                Mode: "Full"
+            };
+            await fs.promises.writeFile(path.join(dest, "meta.json"), JSON.stringify(meta, null, 2));
+
+            log(`JetBrains Backup Complete: ${dest}`);
+            vscode.window.showInformationMessage(`${selectedIDE.label} Backup Complete!`);
+        } catch (e: any) {
+            log(`Backup Failed: ${e.message}`);
+            vscode.window.showErrorMessage(`Backup Failed: ${e.message}`);
+        }
+    });
+}
+
 async function restoreSession(context: vscode.ExtensionContext) {
     const sessionDataPath = await getSessionDataPath(context);
     
@@ -297,7 +365,7 @@ async function restoreSession(context: vscode.ExtensionContext) {
         { placeHolder: "Select Backup to Restore" }
     );
 
-    if (!selectedBackup) return;
+    if (!selectedBackup) {return;}
 
     const b = selectedBackup.backup;
     let destPath = "";
@@ -320,7 +388,7 @@ async function restoreSession(context: vscode.ExtensionContext) {
         "Yes", "No"
     );
 
-    if (confirm !== "Yes") return;
+    if (confirm !== "Yes") {return;}
 
     await vscode.window.withProgress({
         location: vscode.ProgressLocation.Notification,

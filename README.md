@@ -1,72 +1,88 @@
-# contextcleaner README
+# ContextCleaner
 
-This is the README for your extension "contextcleaner". After writing up a brief description, we recommend including the following sections.
+**ContextCleaner** is a powerful VS Code extension designed to help developers maintain a clean and efficient development environment. It goes beyond simple temporary file deletion, offering advanced tools for managing IDE context, browser sessions, network settings, and AI configuration.
 
 ## Features
 
-Describe specific features of your extension including screenshots of your extension in action. Image paths are relative to this README file.
+###  System Cleaner
+Keep your development machine running smoothly by removing unnecessary clutter.
+*   **Temp Files**: Cleans system temporary files.
+*   **Prefetch**: Clears Windows prefetch data to potentially improve privacy/performance.
+*   **Application Traces**: Specifically targets cache and traces from development tools like Antigravity, JetBrains IDEs, VS Code, and Cursor.
+*   **Dry Run Support**: Preview what will be deleted before taking action.
 
-For example if there is an image subfolder under your extension project workspace:
+###  Session Manager
+Manage and safeguard your browser and application profiles.
+*   **Backup**: Create "Light" (Cookies, Login Data, Preferences) or "Full" backups of your browser profiles (Chrome, Edge, Brave, Opera). Also supports backing up Antigravity Desktop and JetBrains IDE configurations.
+*   **Restore**: Easily restore previous sessions to the correct location.
+*   **Privacy-Focused**: Filenames are sanitized and timestamped.
 
-\!\[feature X\]\(images/feature-x.png\)
+###  Region Inspector
+Verify your browser and network environment settings.
+*   **IP Leak Check**: Optional pre-check to verify your public IP and WebRTC leaks.
+*   **Region Verification**: Launches specific browser profiles to Google's country association page to verify how services perceive your location.
 
-> Tip: Many popular extensions utilize animations. This is an excellent way to show off your extension! We recommend short, focused animations that are easy to follow.
+###  Context Cleaner
+Manage the "memory" of your IDE to fix state-related bugs or free up space.
+*   **Current Workspace**: Wipes extension data/state for the currently open project.
+*   **All Workspaces**: Performs a "Factory Reset" of extension storage for *all* projects ever opened.
+
+###  MCP Inspector
+Debug and inspect your Model Context Protocol (MCP) setup.
+*   **Config Reader**: Reads MCP configurations from Claude Desktop, Antigravity (Gemini CLI), and JetBrains IDEs.
+*   **Workspace Aware**: Filters MCPs by relevance to your current project (Angular, React, Python, etc.).
+*   **Command Export**: Select a server to copy its launch command to the clipboard for testing or manual execution.
+
+## Supported IDEs & Tools
+
+| IDE/Tool | Cleaner | Session Manager | MCP Inspector |
+|----------|---------|-----------------|---------------|
+| VS Code | ✅ | ✅ | ✅ |
+| Cursor | ✅ | ✅ | ✅ |
+| Antigravity (Gemini) | ✅ | ✅ | ✅ |
+| WebStorm / JetBrains | ✅ | ✅ | ✅ |
+
+## Commands
+
+*   `ContextCleaner: Main Menu` - Open the central dashboard.
+*   `ContextCleaner: System Cleaner` - Run the file cleaning utilities.
+*   `ContextCleaner: Session Manager` - Backup or restore profiles.
+*   `ContextCleaner: Region Inspector` - Check region/IP status.
+*   `ContextCleaner: Clear Workspace Context` - Reset IDE storage.
+*   `ContextCleaner: Show Active MCPs` - Inspect MCP server configurations.
 
 ## Requirements
 
-If you have any requirements or dependencies, add a section describing those and how to install and configure them.
+*   **VS Code**: Version 1.80.0 or higher.
+*   **OS**: Windows, macOS, or Linux (some features like Network Reset vary by OS).
 
 ## Extension Settings
 
-Include if your extension adds any VS Code settings through the `contributes.configuration` extension point.
-
-For example:
-
-This extension contributes the following settings:
-
-* `myExtension.enable`: Enable/disable this extension.
-* `myExtension.thing`: Set to `blah` to do something.
+No additional configuration is required. The extension auto-detects installed browsers and standard paths.
 
 ## Known Issues
 
-Calling out known issues can help limit users opening duplicate issues against your extension.
-
-## Release Notes
-
-Users appreciate release notes as you update your extension.
-
-### 1.0.0
-
-Initial release of ...
-
-### 1.0.1
-
-Fixed issue #.
-
-### 1.1.0
-
-Added features X, Y, and Z.
+*   **Network Reset on macOS/Linux**: Some commands (like DNS flush) may require `sudo` and cannot be run automatically from VS Code. The extension will provide the command to run in your terminal.
+*   **Browser Locking**: Ensure browsers are fully closed before restoring a profile to avoid file lock errors.
 
 ---
 
-## Following extension guidelines
+## License
 
-Ensure that you've read through the extensions guidelines and follow the best practices for creating your extension.
+This project is open source.
 
-* [Extension Guidelines](https://code.visualstudio.com/api/references/extension-guidelines)
+### Icons Attribution
 
-## Working with Markdown
+This project uses icons from [Phosphor Icons](https://phosphoricons.com/).
 
-You can author your README using Visual Studio Code. Here are some useful editor keyboard shortcuts:
+> **Phosphor Icons** - MIT License
+> 
+> Copyright (c) 2023 Phosphor Icons
+> 
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
-* Split the editor (`Cmd+\` on macOS or `Ctrl+\` on Windows and Linux).
-* Toggle preview (`Shift+Cmd+V` on macOS or `Shift+Ctrl+V` on Windows and Linux).
-* Press `Ctrl+Space` (Windows, Linux, macOS) to see a list of Markdown snippets.
+---
 
-## For more information
-
-* [Visual Studio Code's Markdown Support](http://code.visualstudio.com/docs/languages/markdown)
-* [Markdown Syntax Reference](https://help.github.com/articles/markdown-basics/)
-
-**Enjoy!**
-# ContextCleaner
+**Enjoy a cleaner context!**
