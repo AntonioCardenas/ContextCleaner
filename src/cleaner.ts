@@ -65,6 +65,24 @@ export async function invokeCleaner(dryRun: boolean) {
         if (paths.winTemp) { await clearJunk(paths.winTemp, "OS Temp", dryRun); }
         if (paths.prefetch) { await clearJunk(paths.prefetch, "Prefetch", dryRun); }
 
+        progress.report({ message: "Cleaning User System Directories..." });
+        const userPaths = [
+            // AI / Copilot Specifics
+            { path: path.join(homeDir, '.copilot'), name: "GitHub Copilot CLI Config (~/.copilot)" },
+            { path: path.join(homeDir, '.cache', 'github-copilot'), name: "GitHub Copilot Cache" },
+            { path: path.join(homeDir, '.cache', 'huggingface'), name: "HuggingFace Cache" },
+            { path: path.join(homeDir, '.cache', 'torch'), name: "PyTorch Cache" },
+            
+            // App Specific Globals
+            { path: path.join(homeDir, '.cursor'), name: "Cursor Dotfile (~/.cursor)" },
+            { path: path.join(homeDir, '.antigravity'), name: "Antigravity Global (~/.antigravity)" },
+            { path: path.join(homeDir, '.gemini'), name: "Gemini Global (~/.gemini)" }
+        ];
+
+        for (const p of userPaths) {
+            await clearJunk(p.path, p.name, dryRun);
+        }
+
         progress.report({ message: "Cleaning Application Traces..." });
         
         // Dynamic Editor Detection
