@@ -196,7 +196,6 @@ export async function invokeRefreshMcpConfig() {
 }
 
 export async function invokeMcpInspector() {
-    // outputChannel.show(); // Removed to prevent blinking
     log("Inspecting MCP Configurations...");
     
     try {
@@ -205,129 +204,158 @@ export async function invokeMcpInspector() {
         log(`Detected project type(s): ${workspaceInfo.types.join(', ')}`);
         
         const configs = await getTargetMcpConfigs();
-        
-        if (configs.length === 0) {
-            log("No MCP configuration files found for Current IDE.");
-            vscode.window.showInformationMessage("No MCP configuration files found for this IDE.");
-            return;
-        }
+        const items: McpQuickPickItem[] = [];
 
-        log(`Found ${configs.length} configuration file(s) to check.`);
+        // Build list items
+        if (configs.length > 0) {
+            log(`Found ${configs.length} configuration file(s) to check.`);
+            
+            const relevantItems: McpQuickPickItem[] = [];
+            const otherItems: McpQuickPickItem[] = [];
 
-        const relevantItems: McpQuickPickItem[] = [];
-        const otherItems: McpQuickPickItem[] = [];
+            for (const c of configs) {
+                try {
+                    const content = await readConfigContent(c.path);
+                    const json = JSON.parse(content) as McpConfig;
+                    
+                    if (json.mcpServers) {
+                        for (const [serverName, config] of Object.entries(json.mcpServers)) {
+                            const isRelevant = isMcpRelevant(serverName, workspaceInfo.types);
+                            const isDisabled = config.disabled === true;
+                            // Status icon for visual feedback
+                            const statusIcon = isDisabled ? '$(circle-slash)' : '$(check)';
+                            const statusText = isDisabled ? '[Disabled]' : '[Active]';
 
-        for (const c of configs) {
-            try {
-                const content = await readConfigContent(c.path);
-                const json = JSON.parse(content) as McpConfig;
-                
-                if (json.mcpServers) {
-                    for (const [serverName, config] of Object.entries(json.mcpServers)) {
-                        const isRelevant = isMcpRelevant(serverName, workspaceInfo.types);
-                        const isDisabled = config.disabled === true;
-                        const statusIcon = isDisabled ? '$(circle-slash)' : '$(check)';
-                        const statusText = isDisabled ? '[Disabled]' : '[Active]';
-                        
-                        const item: McpQuickPickItem = {
-                            label: `${statusIcon} ${serverName}`,
-                            description: `${statusText} • ${c.name}`,
-                            detail: `${config.command} ${config.args.join(' ')}`,
-                            isRelevant,
-                            serverName,
-                            sourcePath: c.path,
-                            sourceName: c.name,
-                            isDisabled,
-                            picked: !isDisabled // Pre-select active MCPs
-                        };
-                        
-                        if (isRelevant) {
-                            relevantItems.push(item);
-                        } else {
-                            otherItems.push(item);
+                            const item: McpQuickPickItem = {
+                                label: `${serverName}`,
+                                description: `${statusText} • ${c.name}`, 
+                                detail: `${config.command} ${config.args.join(' ')}`,
+                                isRelevant,
+                                serverName,
+                                sourcePath: c.path,
+                                sourceName: c.name,
+                                isDisabled,
+                                picked: !isDisabled // functionality matches checked state
+                            };
+                            
+                            if (isRelevant) {
+                                relevantItems.push(item);
+                            } else {
+                                otherItems.push(item);
+                            }
                         }
                     }
+                } catch (e: any) {
+                    log(`Error reading ${c.name}: ${e.message}`);
                 }
-            } catch (e: any) {
-                log(`Error reading ${c.name}: ${e.message}`);
+            }
+
+            if (relevantItems.length > 0) {
+                items.push({ 
+                    label: "Relevant Servers", 
+                    kind: vscode.QuickPickItemKind.Separator,
+                    isRelevant: false, serverName: "", sourcePath: "", sourceName: "", isDisabled: false
+                });
+                items.push(...relevantItems);
+            }
+            
+            if (otherItems.length > 0) {
+                 items.push({ 
+                    label: "Other Servers", 
+                    kind: vscode.QuickPickItemKind.Separator,
+                    isRelevant: false, serverName: "", sourcePath: "", sourceName: "", isDisabled: false
+                });
+                items.push(...otherItems);
             }
         }
 
-        // Combine with separators
-        const allItems: (McpQuickPickItem | vscode.QuickPickItem)[] = [];
-        
-        if (relevantItems.length > 0) {
-            allItems.push({ 
-                label: `$(star) Relevant for ${workspaceInfo.types.join(', ')}`, 
-                kind: vscode.QuickPickItemKind.Separator 
-            } as vscode.QuickPickItem);
-            allItems.push(...relevantItems);
-        }
-        
-        if (otherItems.length > 0) {
-            allItems.push({ 
-                label: '$(circle-slash) Other MCPs', 
-                kind: vscode.QuickPickItemKind.Separator 
-            } as vscode.QuickPickItem);
-            allItems.push(...otherItems);
+        // Create the QuickPick
+        const picker = vscode.window.createQuickPick<McpQuickPickItem>();
+        picker.title = "Active MCP Servers";
+        picker.placeholder = items.length > 0 
+            ? "Select servers to ENABLE (Checked = Active). Uncheck to Disable." 
+            : "No MCP servers found.";
+        picker.canSelectMany = true;
+        picker.matchOnDetail = true;
+
+        // Add Back Button as a special item
+        const backItem: McpQuickPickItem = {
+            label: "$(arrow-left) Back",
+            description: "Return to Main Menu",
+            alwaysShow: true,
+            isRelevant: false, serverName: "BACK", sourcePath: "", sourceName: "", isDisabled: false
+        };
+
+        // If no items, show a placeholder disabled item or just rely on empty list + back button
+        if (items.length === 0) {
+             items.push({
+                 label: "No MCP configurations found",
+                 description: "Check your mcp.json files",
+                 alwaysShow: true,
+                 picked: false,
+                 isRelevant: false, serverName: "", sourcePath: "", sourceName: "", isDisabled: true
+             } as McpQuickPickItem); // Cast to treat as item
+             // Actually, we can just disable it via logic or let it be. 
+             // Ideally we just show the Back button.
         }
 
-        if (allItems.length === 0) {
-            log("No active MCP servers found in any configuration.");
-            vscode.window.showInformationMessage("No active MCP servers found in configurations.");
-            return;
-        }
+        picker.items = [backItem, ...items];
+        
+        // Handle Selection (CheckBoxes) and Acceptance (Enter/OK)
+        // With canSelectMany, 'onDidChangeSelection' fires when checks change. 
+        // We need to watch for "Back" being checked.
 
-        const selectedItems = await vscode.window.showQuickPick(allItems, {
-            placeHolder: `Select active MCP Servers (${relevantItems.length} relevant, ${otherItems.length} other)`,
-            matchOnDetail: true,
-            canPickMany: true
+        picker.onDidChangeSelection(selection => {
+            if (selection.some(i => i.label === "$(arrow-left) Back")) {
+               picker.dispose();
+               vscode.commands.executeCommand("contextcleaner.mainMenu");
+            }
         });
 
-        if (selectedItems) {
-            // Calculate changes
+        picker.onDidAccept(async () => {
+            const selected = picker.selectedItems;
+             // Filter out non-server items just in case
+            const validSelected = selected.filter(i => i.serverName !== "BACK" && i.serverName !== "");
+            
+            picker.hide();
+            
+            // Calculate Diffs
+            // We need to know the ORIGINAL state of items presented.
+            // Items in 'items' array (excluding headers/back) represent the universe.
+            const serverItems = items.filter(i => i.kind !== vscode.QuickPickItemKind.Separator && i.serverName && i.serverName !== "BACK");
+
             const itemsToEnable: McpQuickPickItem[] = [];
             const itemsToDisable: McpQuickPickItem[] = [];
 
-            // Helper to check if an item is in the selected list
-            const isSelected = (item: McpQuickPickItem) => selectedItems.some(s => 
-                'serverName' in s && s.serverName === item.serverName && 
-                'sourcePath' in s && s.sourcePath === item.sourcePath
-            );
-
-            // Check all items found
-            const allInspectableItems = [...relevantItems, ...otherItems];
-            
-            for (const item of allInspectableItems) {
-                const selected = isSelected(item);
-                if (selected && item.isDisabled) {
-                    // Was disabled, now selected -> Enable
+            for (const item of serverItems) {
+                const isSelected = validSelected.some(s => s === item);
+                
+                // Logic: 
+                // item.isDisabled is the DISK state.
+                // isSelected is the NEW DESIRED state (Active).
+                
+                if (isSelected && item.isDisabled) {
+                    // Was disabled, User checked it (Active) -> Enable
                     itemsToEnable.push(item);
-                } else if (!selected && !item.isDisabled) {
-                    // Was enabled (not disabled), now not selected -> Disable
+                } else if (!isSelected && !item.isDisabled) {
+                    // Was enabled, User unchecked it -> Disable
                     itemsToDisable.push(item);
                 }
             }
 
-            if (itemsToEnable.length === 0 && itemsToDisable.length === 0) {
-                return;
+            if (itemsToEnable.length > 0 || itemsToDisable.length > 0) {
+                await saveMcpStates(itemsToEnable, itemsToDisable);
+                const msg = `Updated: Enabled ${itemsToEnable.length}, Disabled ${itemsToDisable.length}`;
+                vscode.window.showInformationMessage(msg);
+                invokeMcpInspector(); // Refresh
             }
+            
+            picker.dispose();
+        });
 
-            await saveMcpStates(itemsToEnable, itemsToDisable);
-            
-            // Notify user
-            const messages: string[] = [];
-            if (itemsToEnable.length > 0) {
-                messages.push(`Enabled ${itemsToEnable.length} servers`);
-            }
-            if (itemsToDisable.length > 0) {
-                messages.push(`Disabled ${itemsToDisable.length} servers`);
-            }
-            vscode.window.showInformationMessage(`MCP Config Updated: ${messages.join(', ')}`);
-            
-            // Re-open to show updated state
-            invokeMcpInspector();
-        }
+        picker.onDidHide(() => picker.dispose());
+        picker.show();
+
     } catch (error: any) {
         log(`Error during inspection: ${error.message}`);
         vscode.window.showErrorMessage(`MCP Inspector Error: ${error.message}`);

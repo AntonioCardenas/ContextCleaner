@@ -11,12 +11,17 @@ export async function invokeBrowserRecordingsManager(context: vscode.ExtensionCo
     const choice = await vscode.window.showQuickPick([
         { label: "Delete All Recordings", description: "Delete all browser recordings", detail: BROWSER_RECORDINGS_PATH },
         { label: "Delete Previous Recordings", description: "Keep only today's recordings" },
-        { label: "Schedule Periodic Deletion", description: "Setup auto-deletion frequency" }
+        { label: "Schedule Periodic Deletion", description: "Setup auto-deletion frequency" },
+        { label: "$(arrow-left) Back", description: "Return to Main Menu" }
     ], {
         placeHolder: "Browser Recordings Management"
     });
 
     if (!choice) {return;}
+    if (choice.label === "$(arrow-left) Back") {
+        vscode.commands.executeCommand("contextcleaner.mainMenu");
+        return;
+    }
 
     if (choice.label === "Delete All Recordings") {
         const confirm = await vscode.window.showWarningMessage(
@@ -89,12 +94,18 @@ async function configureSchedule(context: vscode.ExtensionContext) {
     const choice = await vscode.window.showQuickPick([
          { label: "Daily", description: "Auto-delete previous recordings once a day", picked: currentSchedule === 'daily' },
         { label: "Weekly", description: "Auto-delete previous recordings once a week", picked: currentSchedule === 'weekly' },
-        { label: "Off", description: "Disable auto-deletion", picked: currentSchedule === 'off' }
+        { label: "Off", description: "Disable auto-deletion", picked: currentSchedule === 'off' },
+        { label: "$(arrow-left) Back", description: "Return to Browser Recordings" }
     ], {
         placeHolder: `Current Schedule: ${currentSchedule}`
     });
 
     if (choice) {
+        if (choice.label === "$(arrow-left) Back") {
+            await invokeBrowserRecordingsManager(context);
+            return;
+        }
+
         const value = choice.label.toLowerCase();
         await context.globalState.update(CONFIG_KEY_SCHEDULE, value);
         vscode.window.showInformationMessage(`Schedule set to: ${choice.label}`);

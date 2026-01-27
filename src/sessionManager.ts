@@ -84,19 +84,29 @@ async function getBrowserProfiles(browserName: string, userDataPath: string): Pr
 
 export async function invokeSessionManager(context: vscode.ExtensionContext) {
     const action = await vscode.window.showQuickPick(
-        ["Backup Browser Profile", "Backup Antigravity App", "Backup JetBrains IDE", "Restore Profile/App"],
+        [
+            { label: "Backup Browser Profile", description: "Save Chrome/Edge/Brave profiles" },
+            { label: "Backup Antigravity App", description: "Save Antigravity/Gemini Desktop data" },
+            { label: "Backup JetBrains IDE", description: "Save IntelliJ/WebStorm configs" },
+            { label: "Restore Profile/App", description: "Restore from saved backups" },
+            { label: "$(arrow-left) Back", description: "Return to Main Menu" }
+        ],
         { placeHolder: "Select Session Manager Action" }
     );
 
     if (!action) {return;}
+    if (action.label === "$(arrow-left) Back") {
+        vscode.commands.executeCommand("contextcleaner.mainMenu");
+        return;
+    }
 
-    if (action === "Backup Browser Profile") {
+    if (action.label === "Backup Browser Profile") {
         await backupBrowserProfile(context);
-    } else if (action === "Backup Antigravity App") {
+    } else if (action.label === "Backup Antigravity App") {
         await backupAntigravityApp(context);
-    } else if (action === "Backup JetBrains IDE") {
+    } else if (action.label === "Backup JetBrains IDE") {
         await backupJetBrainsIDE(context);
-    } else if (action === "Restore Profile/App") {
+    } else if (action.label === "Restore Profile/App") {
         await restoreSession(context);
     }
 }
@@ -128,16 +138,23 @@ async function backupBrowserProfile(context: vscode.ExtensionContext) {
     }
 
     const selectedProfile = await vscode.window.showQuickPick(
-        allProfiles.map(p => ({
-            label: `${p.browser} - ${p.email}`,
-            description: p.name,
-            detail: p.path,
-            profile: p
-        })),
+        [
+            ...allProfiles.map(p => ({
+                label: `${p.browser} - ${p.email}`,
+                description: p.name,
+                detail: p.path,
+                profile: p
+            })),
+            { label: "$(arrow-left) Back", description: "Return to Session Manager", detail: "", profile: null as any }
+        ],
         { placeHolder: "Select Profile to Backup" }
     );
 
     if (!selectedProfile) {return;}
+    if (selectedProfile.label === "$(arrow-left) Back") {
+        await invokeSessionManager(context);
+        return;
+    }
 
     const mode = await vscode.window.showQuickPick(
         [{ label: "Light", description: "~20MB (Login & Sessions)" }, { label: "Full", description: "~500MB+ (Entire Profile)" }],
@@ -279,11 +296,29 @@ async function backupJetBrainsIDE(context: vscode.ExtensionContext) {
         return;
     }
 
-    const selectedIDE = await vscode.window.showQuickPick(ideConfigs, {
+    // Add Back Option
+    const pickItems: (vscode.QuickPickItem & { path?: string })[] = [
+        ...ideConfigs.map(c => ({
+            label: c.label,
+            description: c.description,
+            path: c.path
+        })),
+        { label: "$(arrow-left) Back", description: "Return to Session Manager" }
+    ];
+
+    const selectedIDE = await vscode.window.showQuickPick(pickItems, {
         placeHolder: "Select JetBrains IDE to Backup"
     });
 
     if (!selectedIDE) {return;}
+    if (selectedIDE.label === "$(arrow-left) Back") {
+        await invokeSessionManager(context);
+        return;
+    }
+
+    if (!selectedIDE.path) {
+        return;
+    }
 
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
     const sessionDataPath = await getSessionDataPath(context);
@@ -298,7 +333,7 @@ async function backupJetBrainsIDE(context: vscode.ExtensionContext) {
     }, async () => {
         try {
             await fs.promises.mkdir(dest, { recursive: true });
-            await fs.promises.cp(selectedIDE.path, dest, { recursive: true });
+            await fs.promises.cp(selectedIDE.path!, dest, { recursive: true });
 
             const meta: BackupMeta = {
                 Browser: `JetBrains ${selectedIDE.label}`,
@@ -356,16 +391,23 @@ async function restoreSession(context: vscode.ExtensionContext) {
     }
 
     const selectedBackup = await vscode.window.showQuickPick(
-        backups.map(b => ({
-            label: `${b.meta.Browser} - ${b.meta.Email}`,
-            description: b.meta.Date,
-            detail: `Mode: ${b.meta.Mode}`,
-            backup: b
-        })),
+        [
+            ...backups.map(b => ({
+                label: `${b.meta.Browser} - ${b.meta.Email}`,
+                description: b.meta.Date,
+                detail: `Mode: ${b.meta.Mode}`,
+                backup: b
+            })),
+            { label: "$(arrow-left) Back", description: "Return to Session Manager", detail: "", backup: null as any }
+        ],
         { placeHolder: "Select Backup to Restore" }
     );
 
     if (!selectedBackup) {return;}
+    if (selectedBackup.label === "$(arrow-left) Back") {
+        await invokeSessionManager(context);
+        return;
+    }
 
     const b = selectedBackup.backup;
     let destPath = "";

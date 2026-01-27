@@ -1,14 +1,14 @@
 {
   "name": "contextcleaner",
   "displayName": "Context Cleaner",
-  "description": "ContextCleaner is a VS Code extension that works in Cursor Antigravity and open VS Code compatible IDEs to clean context and IDE stuff like temp files, antigravity traces, etc.",
+  "description": "Context Cleaner is a VS Code extension that works in Cursor Antigravity and open VS Code compatible IDEs to clean context and IDE stuff like temp files, antigravity traces, etc.",
   "publisher": "yeoudev",
   "author": {
     "name": "Antonio Cardenas",
     "email": "me@yeou.dev",
     "url": "https://github.com/antoniocardenas"
   },
-  "version": "1.2.2",
+  "version": "1.2.3",
   "repository": {
     "type": "git",
     "url": "https://github.com/antoniocardenas/ContextCleaner"
@@ -34,39 +34,11 @@
     "Other"
   ],
   "activationEvents": [
-    "onStartupFinished"
+    "onStartupFinished",
+    "onCommand:contextcleaner.mainMenu"
   ],
   "main": "./out/extension.js",
   "contributes": {
-    "viewsContainers": {
-      "activitybar": [
-        {
-          "id": "contextcleaner-view-container",
-          "title": "ContextCleaner",
-          "icon": "resources/icon.svg"
-        }
-      ]
-    },
-    "views": {
-      "contextcleaner-view-container": [
-        {
-          "icon": "resources/icon.svg",
-          "type": "webview",
-          "id": "contextcleaner-sidebar",
-          "name": "Control Panel",
-          "when": "contextcleaner.showSidebar"
-        }
-      ]
-    },
-    "menus": {
-      "view/title": [
-        {
-          "command": "contextcleaner.toggleViewMode",
-          "when": "view == contextcleaner-sidebar",
-          "group": "navigation"
-        }
-      ]
-    },
     "commands": [
       {
         "command": "contextcleaner.mainMenu",
@@ -103,26 +75,18 @@
       {
         "command": "contextcleaner.browserRecordings",
         "title": "ContextCleaner: Browser Recordings"
-      },
+      }
+    ],
+    "keybindings": [
       {
-        "command": "contextcleaner.toggleViewMode",
-        "title": "ContextCleaner: Toggle View Mode",
-        "icon": "$(layout)"
+        "command": "contextcleaner.mainMenu",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c"
       }
     ],
     "configuration": {
       "title": "ContextCleaner",
       "properties": {
-        "contextcleaner.displayLocation": {
-          "type": "string",
-          "enum": [
-            "statusBar",
-            "activityBar",
-            "both"
-          ],
-          "default": "both",
-          "description": "Choose where to display the ContextCleaner controls."
-        },
         "contextcleaner.statusBar.showMainMenu": {
           "type": "boolean",
           "default": true,

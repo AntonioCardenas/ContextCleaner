@@ -2,7 +2,6 @@ import * as vscode from 'vscode';
 import { invokeCleaner, invokeClearContext } from './cleaner';
 import { invokeSessionManager } from './sessionManager';
 import { invokeMcpInspector, invokeRefreshMcpConfig } from './mcpInspector';
-import { SidebarProvider } from './sidebarProvider';
 import { outputChannel } from './utils';
 import { invokeBrowserRecordingsManager, checkScheduledBrowserRecordingClean } from './browserRecordings';
 import { activateStatusBar } from './statusBar';
@@ -16,13 +15,7 @@ export function activate(context: vscode.ExtensionContext) {
     // Check for scheduled background tasks
     checkScheduledBrowserRecordingClean(context).catch(err => console.error(err));
 
-    // Register Sidebar Provider
-    const sidebarProvider = new SidebarProvider(context.extensionUri);
-    context.subscriptions.push(
-        vscode.window.registerWebviewViewProvider("contextcleaner-sidebar", sidebarProvider)
-    );
-
-	// Main Menu Command
+    // Main Menu Command
 	const mainMenuDisposable = vscode.commands.registerCommand('contextcleaner.mainMenu', async () => {
 		const choice = await vscode.window.showQuickPick(
 			[
@@ -33,7 +26,7 @@ export function activate(context: vscode.ExtensionContext) {
                 { label: "5. Active MCPs", description: "Show running MCP Servers", cmd: "contextcleaner.showMcps" },
                 { label: "6. Browser Recordings", description: "Manage or Schedule Deletion", cmd: "contextcleaner.browserRecordings" }
 			],
-			{ placeHolder: "Antigravity Cleaner Main Menu" }
+			{ placeHolder: "Context Cleaner Main Menu" }
 		);
 
 		if (choice) {
@@ -48,20 +41,36 @@ export function activate(context: vscode.ExtensionContext) {
 	const cleanCurrentDisposable = vscode.commands.registerCommand('contextcleaner.cleanCurrent', async () => {
 		// Clean ONLY the current IDE context
 		const dryRunChoice = await vscode.window.showQuickPick(
-            [{ label: "Dry Run", description: "Safe - Analyzing Only" }, { label: "Quick Clean", description: "CAUTION - Permanently Deletes Items for Current IDE" }],
+            [
+                { label: "Dry Run", description: "Safe - Preview Deletion (No Data Loss)" }, 
+                { label: "Quick Clean", description: "CAUTION - Permanently Deletes Items for Current IDE" },
+                { label: "$(arrow-left) Back", description: "Return to Main Menu" }
+            ],
             { placeHolder: "Select Mode for Current IDE Only" }
         );
 		if (!dryRunChoice) {return;}
+        if (dryRunChoice.label === "$(arrow-left) Back") {
+            vscode.commands.executeCommand("contextcleaner.mainMenu");
+            return;
+        }
 		await invokeCleaner(dryRunChoice.label === "Dry Run", 'current');
 	});
 
 	const cleanAllDisposable = vscode.commands.registerCommand('contextcleaner.cleanAll', async () => {
 		// Clean EVERYTHING (Deep Clean)
 		const dryRunChoice = await vscode.window.showQuickPick(
-            [{ label: "Dry Run", description: "Safe - Analyzing Only" }, { label: "Deep Clean", description: "CAUTION - Permanently Deletes Items for ALL IDEs" }],
+            [
+                { label: "Dry Run", description: "Safe - Preview Deletion (No Data Loss)" }, 
+                { label: "Deep Clean", description: "CAUTION - Permanently Deletes Items for ALL IDEs" },
+                { label: "$(arrow-left) Back", description: "Return to Main Menu" }
+            ],
             { placeHolder: "Select Mode for Deep Clean (All Tools)" }
         );
 		if (!dryRunChoice) {return;}
+        if (dryRunChoice.label === "$(arrow-left) Back") {
+            vscode.commands.executeCommand("contextcleaner.mainMenu");
+            return;
+        }
 		await invokeCleaner(dryRunChoice.label === "Dry Run", 'all');
 	});
 
@@ -72,15 +81,6 @@ export function activate(context: vscode.ExtensionContext) {
     const mcpRefreshDisposable = vscode.commands.registerCommand('contextcleaner.refreshConfig', () => invokeRefreshMcpConfig());
     const browserRecordingsDisposable = vscode.commands.registerCommand('contextcleaner.browserRecordings', () => invokeBrowserRecordingsManager(context));
 
-	const toggleViewModeDisposable = vscode.commands.registerCommand('contextcleaner.toggleViewMode', async () => {
-		const config = vscode.workspace.getConfiguration('contextcleaner');
-		const currentMode = config.get<string>('displayLocation', 'both');
-		const newMode = currentMode === 'statusBar' ? 'both' : 'statusBar';
-		
-		await config.update('displayLocation', newMode, vscode.ConfigurationTarget.Global);
-		vscode.window.setStatusBarMessage(`Switched to ${newMode === 'statusBar' ? 'Compact' : 'Sidebar'} Mode`, 3000);
-	});
-
 	context.subscriptions.push(
         mainMenuDisposable, 
         cleanCurrentDisposable, 
@@ -89,8 +89,7 @@ export function activate(context: vscode.ExtensionContext) {
         contextDisposable, 
         mcpDisposable, 
         mcpRefreshDisposable,
-        browserRecordingsDisposable,
-        toggleViewModeDisposable
+        browserRecordingsDisposable
     );
 }
 

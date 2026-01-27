@@ -4,6 +4,11 @@ All notable changes to the "contextcleaner" extension will be documented in this
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [1.2.3]
+- **New**: **Global Shortcut**. Added `Cmd+Opt+C` (Mac) / `Ctrl+Alt+C` (Windows) to instantly trigger the ContextCleaner Main Menu.
+- **Changed**: **Streamlined UI**. Removed the Sidebar Control Panel. The extension is now designed to be used via Keybinding or Status Bar for a faster, unobtrusive workflow.
+- **Cleanup**: Removed unused Phosphor icons and resources, reducing the extension package size.
+
 ## [1.2.2]
 - **New**: **View Mode Toggle**. Added a toggle button (`$(layout)`) in both the Sidebar header and Status Bar to easily switch between "Compact Mode" (Status Bar only) and "Sidebar Mode" (Activity Bar).
 - **Fix**: Resolved an issue where the extension would not be visible in the sidebar or status bar on first load (added `onStartupFinished` activation).

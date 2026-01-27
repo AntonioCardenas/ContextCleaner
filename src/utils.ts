@@ -4,7 +4,7 @@ import * as vscode from 'vscode';
 
 export const isWin = process.platform === 'win32';
 export const isMac = process.platform === 'darwin';
-export const isLinux = process.platform === 'linux';
+
 
 export const homeDir = os.homedir();
 
@@ -130,7 +130,7 @@ export function getEditorPaths(): EditorPaths[] {
 import * as fs from 'fs';
 
 
-export const outputChannel = vscode.window.createOutputChannel("ContextCleaner");
+export const outputChannel = vscode.window.createOutputChannel("Context Cleaner");
 
 export function log(message: string) {
     outputChannel.appendLine(`[${new Date().toLocaleTimeString()}] ${message}`);

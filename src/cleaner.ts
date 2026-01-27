@@ -89,7 +89,7 @@ export async function invokeCleaner(dryRun: boolean, scope: 'current' | 'all' = 
 
     await vscode.window.withProgress({
         location: vscode.ProgressLocation.Notification,
-        title: `ContextCleaner: ${dryRun ? 'Analyzing' : 'Cleaning'} ${scopeName}`,
+        title: `Context Cleaner: ${dryRun ? 'Previewing Cleanup' : 'Cleaning'} ${scopeName}`,
         cancellable: false
     }, async (progress: vscode.Progress<{ message?: string }>) => {
         
@@ -231,7 +231,7 @@ export async function invokeCleaner(dryRun: boolean, scope: 'current' | 'all' = 
         }
         
         log("Cleaning Completed.");
-        vscode.window.showInformationMessage(`ContextCleaner: ${dryRun ? "Dry Run" : "Cleaning"} (${scopeName}) Completed.`);
+        vscode.window.showInformationMessage(`Context Cleaner: ${dryRun ? "Dry Run" : "Cleaning"} (${scopeName}) Completed.`);
     });
 }
 
@@ -245,7 +245,8 @@ export async function invokeClearContext(context: vscode.ExtensionContext) {
     const choice = await vscode.window.showQuickPick(
         [
             { label: "Clean Current Workspace Context", description: "Reset AI/Extension Memory for this project", detail: "Target: Active Workspace ID" },
-            { label: "Clean All Workspaces (Factory Reset)", description: "Wipe ALL extension storage for every project", detail: "Target: workspaceStorage Root" }
+            { label: "Clean All Workspaces (Factory Reset)", description: "Wipe ALL extension storage for every project", detail: "Target: workspaceStorage Root" },
+            { label: "$(arrow-left) Back", description: "Return to Main Menu" }
         ],
         { 
             placeHolder: "Select Context Cleaning Scope",
@@ -254,6 +255,10 @@ export async function invokeClearContext(context: vscode.ExtensionContext) {
     );
 
     if (!choice) {return;}
+    if (choice.label === "$(arrow-left) Back") {
+        vscode.commands.executeCommand("contextcleaner.mainMenu");
+        return;
+    }
 
     // Confirm Action
     const confirm = await vscode.window.showWarningMessage(
