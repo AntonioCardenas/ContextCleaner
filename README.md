@@ -2,17 +2,23 @@
 
 [Leer en Español](./README%5BES%5D.md)
 
-[![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/yeoudev.contextcleaner?label=VS%20Code%20Marketplace&logo=visual-studio-code)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
-[![Open VSX](https://img.shields.io/open-vsx/v/yeoudev/contextcleaner?label=Open%20VSX&logo=eclipse-ide)](https://open-vsx.org/extension/yeoudev/contextcleaner)
+[![VSCode package version](https://img.shields.io/visual-studio-marketplace/v/yeoudev.contextcleaner)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
+[![VSCode rating](https://img.shields.io/visual-studio-marketplace/stars/yeoudev.contextcleaner)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
+[![VSCode last update](https://img.shields.io/visual-studio-marketplace/last-updated/yeoudev.contextcleaner)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
+![VSCode version](https://img.shields.io/badge/vscode-%3E%3D1.90.0-blue)
+[![Github LICENSE](https://img.shields.io/github/license/antoniocardenas/ContextCleaner)](https://github.com/antoniocardenas/ContextCleaner)
 
 **Context Cleaner** is a powerful VS Code extension designed to help developers maintain a clean and efficient development environment. It goes beyond simple temporary file deletion, offering advanced tools for managing IDE context, browser sessions, network settings, and AI configuration.
 
 
 ## Installation
 
-Install through VS Code extensions. Search for **Context Cleaner**
+Install through VS Code extensions. Search for **Context Cleaner** in the VS Code Marketplace or Open VSX.
 
 [Visual Studio Code Market Place: Context Cleaner](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
+
+[Open VSX: Context Cleaner](https://open-vsx.org/extension/yeoudev/contextcleaner)
+
 
 Can also be installed in VS Code: Launch VS Code Quick Open (Ctrl+P), paste the following command, and press enter.
 
@@ -27,11 +33,11 @@ OR
 2. CMD + Shift + P -> Format Selection
 
 ### Keyboard Shortcuts
-*   `Cmd + Opt + C` (Mac) / `Ctrl + Alt + C` (Windows): ContextCleaner Main Menu
+*   `Cmd + Opt + C or ⌘ + ⌥ + C` (Mac) / `Ctrl + Alt + C` (Windows): ContextCleaner Main Menu
 
 ## Commands
 
-*   `ContextCleaner: Main Menu` - Open the central dashboard. **Shortcut:** `Cmd+Opt+C` (Mac) / `Ctrl+Alt+C` (Windows).
+*   `ContextCleaner: Main Menu` - Open the central dashboard. **Shortcut:** `Cmd+Opt+C or ⌘ + ⌥ + C` (Mac) / `Ctrl+Alt+C` (Windows).
 *   `ContextCleaner: Clean Current IDE` - **NEW!** Smartly cleans only the tool you are currently using.
 *   `ContextCleaner: Deep Clean` - Wipe traces from ALL installed development tools.
 *   `ContextCleaner: Browser Recordings` - Manage or schedule deletion of browser recordings.

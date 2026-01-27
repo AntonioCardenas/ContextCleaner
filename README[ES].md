@@ -2,17 +2,23 @@
 
 [Read in English](./README.md)
 
-[![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/yeoudev.contextcleaner?label=VS%20Code%20Marketplace&logo=visual-studio-code)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
-[![Open VSX](https://img.shields.io/open-vsx/v/yeoudev/contextcleaner?label=Open%20VSX&logo=eclipse-ide)](https://open-vsx.org/extension/yeoudev/contextcleaner)
+[![VSCode package version](https://img.shields.io/visual-studio-marketplace/v/yeoudev.contextcleaner)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
+[![VSCode installs](https://img.shields.io/visual-studio-marketplace/i/yeoudev.contextcleaner)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
+[![VSCode rateing](https://img.shields.io/visual-studio-marketplace/stars/yeoudev.contextcleaner)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
+[![VSCode last update](https://img.shields.io/visual-studio-marketplace/last-updated/yeoudev.contextcleaner)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
+![VSCode version](https://img.shields.io/badge/vscode-%3E%3D1.90.0-blue)
+[![Github LICENSE](https://img.shields.io/github/license/antoniocardenas/ContextCleaner)](https://github.com/antoniocardenas/ContextCleaner)
 
 **Context Cleaner** es una potente extensión para VS Code diseñada para ayudar a los desarrolladores a mantener un entorno de desarrollo limpio y eficiente. Va más allá de la simple eliminación de archivos temporales, ofreciendo herramientas avanzadas para gestionar el contexto del IDE, sesiones de navegador, configuraciones de red y configuración de IA.
 
 
 ## Instalación
 
-Instalar a través de las extensiones de VS Code. Busca **Context Cleaner**
+Instalar a través de las extensiones de VS Code. Busca **Context Cleaner** en el VS Code Marketplace o Open VSX.
 
 [Visual Studio Code Market Place: Context Cleaner](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
+
+[Open VSX: Context Cleaner](https://open-vsx.org/extension/yeoudev/contextcleaner)
 
 También se puede instalar en VS Code: Inicia VS Code Quick Open (Ctrl+P), pega el siguiente comando y presiona enter.
 
@@ -27,11 +33,11 @@ O
 2. CMD + Shift + P -> Format Selection
 
 ### Atajos de Teclado
-*   `Cmd + Opt + C` (Mac) / `Ctrl + Alt + C` (Windows): Menú Principal de ContextCleaner
+*   `Cmd + Opt + C or ⌘ + ⌥ + C` (Mac) / `Ctrl + Alt + C` (Windows): Menú Principal de ContextCleaner
 
 ## Comandos
 
-Accede a estas funciones a través de la Paleta de Comandos (`Ctrl+Shift+P` o `Cmd+Shift+P`) o mediante el **Atajo Global**: `Cmd+Opt+C` (Mac) / `Ctrl+Alt+C` (Windows).
+Accede a estas funciones a través de la Paleta de Comandos (`Ctrl+Shift+P` o `Cmd+Shift+P`) o mediante el **Atajo Global**: `Cmd+Opt+C or ⌘ + ⌥ + C` (Mac) / `Ctrl+Alt+C` (Windows).
 
 *   `ContextCleaner: Main Menu` - Abrir el panel central.
 *   `ContextCleaner: Clean Current IDE` - **¡NUEVO!** Limpia inteligentemente solo la herramienta que estás usando.
