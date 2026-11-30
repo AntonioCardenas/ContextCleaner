@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="vscode.css"></head><body>
+<div class="stage" style="height: 430px">
+<div class="editor-lines">{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@latest"]
+    }
+  }
+}</div>
+<div class="qp">
+  <div class="qp-title">MCP Inspector</div>
+  <div class="qp-head"><div class="qp-input">Select a server to turn it on or off (where the tool supports it), or to open its config</div></div>
+  <div class="row"><div class="txt"><span class="label">Back</span><span class="desc">Return to the main menu</span></div></div>
+  <div class="row"><div class="txt"><span class="label">Refresh</span><span class="desc">Re-read every MCP config file</span></div></div>
+  <div class="sep"><span>Antigravity</span></div>
+  <div class="row active"><div class="txt"><span class="label">playwright</span><span class="desc"><span class="dot"></span>on | stdio | relevant to this project</span><div class="detail">npx @playwright/mcp@latest</div></div></div>
+  <div class="row"><div class="txt"><span class="label">filesystem</span><span class="desc"><span class="dot off"></span>off | stdio</span><div class="detail">npx -y @modelcontextprotocol/server-filesystem ~/projects</div></div></div>
+  <div class="sep"><span>Claude Code (~/.claude.json) (read-only)</span></div>
+  <div class="row"><div class="txt"><span class="label">context7</span><span class="desc"><span class="dot"></span>on | remote</span><div class="detail">https://mcp.context7.com/mcp</div></div></div>
+  <div class="sep"><span>my-app/.vscode/mcp.json (read-only)</span></div>
+  <div class="row"><div class="txt"><span class="label">github</span><span class="desc"><span class="dot"></span>on | remote</span><div class="detail">https://api.githubcopilot.com/mcp/</div></div></div>
+  <div class="row" style="padding-bottom:9px"><div class="txt"><span class="label">postgres</span><span class="desc"><span class="dot"></span>on | stdio</span><div class="detail">npx -y @modelcontextprotocol/server-postgres postgresql://localhost/app</div></div></div>
+</div>
+</div></body></html>

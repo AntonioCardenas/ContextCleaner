@@ -1,106 +1,126 @@
-# Context Cleaner
+<p align="center">
+  <img src="media/banner.png" alt="Context Cleaner: libera espacio, reinicia el contexto de IA, conoce tus límites" width="900">
+</p>
 
-**Libera espacio en disco, reinicia el contexto de IA, revisa todos tus servidores MCP y controla tu uso de Claude Code y Antigravity, sin salir de VS Code, Cursor, Windsurf o Antigravity.**
+<p align="center">
+  <a href="https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner"><img src="https://vsmarketplacebadges.dev/version-short/yeoudev.contextcleaner.svg?label=VS%20Marketplace&color=0078d4" alt="Versión en Visual Studio Marketplace"></a>
+  <a href="https://open-vsx.org/extension/yeoudev/contextcleaner"><img src="https://img.shields.io/open-vsx/dt/yeoudev/contextcleaner?label=descargas%20Open%20VSX&color=a60ee5" alt="Descargas en Open VSX"></a>
+  <a href="LICENSE.md"><img src="https://img.shields.io/github/license/AntonioCardenas/ContextCleaner?color=64748b" alt="Licencia MIT"></a>
+</p>
 
-[![Visual Studio Marketplace](https://img.shields.io/visual-studio-marketplace/v/yeoudev.contextcleaner?label=VS%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
-[![Instalaciones](https://img.shields.io/visual-studio-marketplace/i/yeoudev.contextcleaner?label=instalaciones)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
-[![Open VSX](https://img.shields.io/open-vsx/v/yeoudev/contextcleaner?label=Open%20VSX)](https://open-vsx.org/extension/yeoudev/contextcleaner)
-[![Descargas en Open VSX](https://img.shields.io/open-vsx/dt/yeoudev/contextcleaner?label=descargas)](https://open-vsx.org/extension/yeoudev/contextcleaner)
-[![Estrellas en GitHub](https://img.shields.io/github/stars/AntonioCardenas/ContextCleaner?style=flat&label=estrellas)](https://github.com/AntonioCardenas/ContextCleaner)
-[![Licencia: MIT](https://img.shields.io/github/license/AntonioCardenas/ContextCleaner)](LICENSE.md)
+<p align="center">
+  <b>Libera espacio en disco, reinicia el contexto de IA, revisa todos tus servidores MCP y sabe exactamente cuánto te queda de tu cuota de Claude Code y Antigravity.</b><br>
+  Para VS Code, Cursor, Windsurf, Antigravity y VSCodium. Gratis, open source, sin telemetría.
+</p>
 
-![Context Cleaner](media/banner.png)
+<p align="center">
+  <a href="#inicio-rápido">Inicio rápido</a> &nbsp;|&nbsp;
+  <a href="#limpieza-segura-de-caché">Limpieza</a> &nbsp;|&nbsp;
+  <a href="#medidor-de-uso-de-ia">Uso de IA</a> &nbsp;|&nbsp;
+  <a href="#mcp-inspector">MCP Inspector</a> &nbsp;|&nbsp;
+  <a href="#lo-que-nunca-se-toca">Seguridad</a> &nbsp;|&nbsp;
+  <a href="#preguntas-frecuentes">Preguntas</a> &nbsp;|&nbsp;
+  <a href="README.md">English</a>
+</p>
 
-[Read in English](README.md)
+---
 
-## Instalación
+## Por qué Context Cleaner
 
-- **VS Code:** [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
-- **Cursor, Windsurf, Antigravity, VSCodium:** [Open VSX](https://open-vsx.org/extension/yeoudev/contextcleaner)
-- **Quick Open** (Ctrl+P / Cmd+P): `ext install yeoudev.contextcleaner`
+| Tu editor se llena poco a poco | Tus límites de IA parecen aleatorios | Tus servidores MCP están dispersos |
+|---|---|---|
+| Cache, Code Cache, GPUCache, código compilado, paquetes viejos de extensiones, logs y volcados de errores se acumulan en cada editor instalado. | Claude Code y Antigravity te cortan, pero ninguno te dice qué tan cerca estás ni cuándo se reinicia la ventana. | VS Code, Cursor, Windsurf, Antigravity, Claude Code y Gemini CLI guardan cada uno su propia configuración MCP. |
+| **Escanea, mira los tamaños y borra solo lo que marques.** | **Tokens exactos y tu cuota real, aprendida de tus propios límites.** | **Una sola lista de todos los servidores, con interruptores.** |
 
-Luego presiona **Ctrl+Alt+C** (**Cmd+Alt+C** en macOS) o haz clic en **Cleaner** en la barra de estado.
+## Inicio rápido
 
-## Por qué
+1. Instálala desde el [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner) o desde [Open VSX](https://open-vsx.org/extension/yeoudev/contextcleaner) (Cursor, Windsurf, Antigravity, VSCodium), o ejecuta `ext install yeoudev.contextcleaner` en Quick Open.
+2. Presiona **Ctrl+Alt+C** (**Cmd+Alt+C** en macOS) o haz clic en **Cleaner** en la barra de estado.
+3. Elige **Clean Current IDE**. No se borra nada hasta que revises la lista y confirmes.
 
-Los editores y las herramientas de IA acumulan gigabytes sin avisar: cachés del motor del navegador, código compilado en caché, paquetes de extensiones descargados, logs, volcados de errores, modelos descargados y estado por espacio de trabajo. Muchas veces esa es la verdadera causa de "VS Code ocupa demasiado espacio", "Cursor va lento" o de un asistente de IA que sigue arrastrando contexto viejo.
+## Limpieza segura de caché
 
-Context Cleaner encuentra ese desorden, te muestra exactamente cuánto ocupa y elimina solo lo que tú eliges. Nunca toca lo que guarda tu configuración, extensiones, credenciales, historial de chat o memoria de agentes.
+<p align="center"><img src="media/clean-scan.png" alt="Clean Current IDE muestra cada caché con su tamaño antes de borrar nada" width="760"></p>
 
-## Funciones
+- **Primero escanea.** Cada caché aparece con su tamaño real. Marcas lo que quieres borrar, confirmas una vez y Context Cleaner te dice cuánto espacio liberó.
+- **Clean Current IDE** cubre el editor que estás usando: Cache, Code Cache, GPUCache, CachedData, paquetes de extensiones descargados, logs y reportes de errores.
+- **Deep Clean** cubre todos los editores de la familia VS Code instalados, el agente de Antigravity, la caché de GitHub Copilot, las cachés de JetBrains, los modelos descargados de HuggingFace y PyTorch, y tus archivos temporales antiguos.
+- **Lo pesado es opcional.** Los modelos descargados, los índices de JetBrains y los temporales aparecen desmarcados.
+- **Clear Workspace Context** reinicia el estado guardado de extensiones, las sesiones de chat de IA y la memoria de agentes de un espacio de trabajo o de todos, cuando un asistente sigue trayendo contexto viejo.
 
-### Limpieza de caché que escanea primero
+## Medidor de uso de IA
 
-- **Clean Current IDE** mide las cachés del editor que estás usando: Cache, Code Cache, GPUCache, CachedData, paquetes de extensiones descargados, logs y reportes de errores.
-- **Deep Clean** cubre todos los editores de la familia VS Code instalados (VS Code, Insiders, VSCodium, Cursor, Windsurf, Antigravity), el agente de Antigravity, la caché de GitHub Copilot, las cachés de JetBrains, los modelos descargados de HuggingFace y PyTorch, y tus archivos temporales antiguos.
-- Primero ves los tamaños reales, marcas lo que quieres borrar y confirmas una vez. Al final, Context Cleaner te dice cuánto espacio liberó.
-- Lo pesado o lento de reconstruir (modelos descargados, índices de JetBrains, archivos temporales) aparece desmarcado.
+<p align="center"><img src="media/ai-usage.png" alt="Panel de uso de IA con la ventana de 5 horas, la semana, el costo diario y el uso por modelo y proyecto" width="760"></p>
 
-### Medidor de uso de IA para Claude Code y Antigravity
+- **Números exactos.** El conteo de tokens sale directo de los logs que Claude Code y Antigravity guardan en tu equipo, sin duplicados.
+- **Tu cuota real, aprendida automáticamente.** Cuando una herramienta reporta que llegaste a un límite, Context Cleaner registra cuánto habías usado en esa ventana y la hora exacta de reinicio que informó. Desde entonces, los porcentajes se miden contra tu cuota real y no contra una suposición.
+- **Claude Code:** ventana actual de 5 horas, la semana, costo equivalente en la API y desglose por día, modelo y proyecto.
+- **Antigravity:** modelos Gemini y modelos de terceros (Claude y otros) por separado, cada uno con su cuota, más el número de solicitudes del IDE de Antigravity.
+- **De un vistazo:** el medidor de la barra de estado se pone amarillo al 80% y rojo al 95%.
 
-![Panel de uso de IA](media/ai-usage.png)
+<details>
+<summary><b>Cómo se mantienen exactos los números</b></summary>
 
-- **Conteo exacto de tokens**, leído de los logs que estas herramientas ya guardan en tu equipo, sin duplicados.
-- **Claude Code:** tu ventana actual de 5 horas y tu semana, costo equivalente en la API y desglose por día, modelo y proyecto.
-- **Antigravity:** tokens de los modelos Gemini y de los modelos de terceros (Claude y otros), más el número de solicitudes del IDE de Antigravity.
-- **Cuotas reales, aprendidas automáticamente.** Cuando Claude Code o Antigravity reportan que llegaste a un límite, Context Cleaner registra cuánto habías usado en ese momento y la hora exacta de reinicio que informó la herramienta. Desde entonces, los porcentajes se calculan contra tu cuota real, no contra una suposición.
-- Un medidor compacto en la barra de estado se pone amarillo al 80% y rojo al 95%.
+1. Claude Code guarda el uso de tokens de cada solicitud en `~/.claude/projects`. El agente de Antigravity lo guarda en `~/.gemini/antigravity`. Context Cleaner lee solo las líneas nuevas cada vez.
+2. Ambas herramientas también registran cuándo llegas a un límite, por ejemplo "You've hit your 5-hour limit, resets 10pm" o "Individual quota reached. Resets in 4h12m".
+3. Lo que usaste desde el inicio de esa ventana hasta el momento del límite es tu cuota real. La hora de reinicio fija la ventana con exactitud.
+4. Mientras no se haya visto un límite, Claude Code usa una estimación del plan (marcada como tal) y Antigravity muestra solo los totales de tokens.
 
-### MCP Inspector
+No se envía nada a ningún lado. El IDE de Antigravity no guarda el conteo de tokens en disco, así que solo se muestran sus solicitudes.
+</details>
 
-Una sola lista con todos los servidores MCP configurados en tu equipo:
+## MCP Inspector
 
-- VS Code (`mcp.json` de usuario y del espacio de trabajo), Cursor, Windsurf, Antigravity
-- Claude Code (`~/.claude.json` y `.mcp.json` del proyecto), Claude Desktop, Gemini CLI
-- Cline y Roo Code
+<p align="center"><img src="media/mcp-inspector.png" alt="MCP Inspector lista los servidores de todas las herramientas, agrupados por archivo de configuración" width="760"></p>
 
-Activa o desactiva servidores donde la herramienta lo permite. Los comentarios y el formato de tus archivos de configuración se conservan exactamente. Para cualquier servidor puedes saltar a su definición o copiar su comando de inicio. Los servidores relevantes para el proyecto actual (Angular, React, Python, Go y más) aparecen marcados.
+- **Todas las configuraciones en una lista:** VS Code (usuario y espacio de trabajo), Cursor, Windsurf, Antigravity, Claude Code (usuario y proyecto), Claude Desktop, Gemini CLI, Cline y Roo Code.
+- **Activa o desactiva servidores** donde la herramienta lo permite. Los comentarios y el formato de tus archivos JSON y JSONC se conservan tal cual.
+- **Salta a la definición** de un servidor o copia su comando de inicio desde cualquier entrada.
+- **Sabe en qué proyecto estás:** los servidores que corresponden al proyecto actual (Angular, React, Python, Go y más) aparecen marcados.
 
-### Limpiar el contexto del espacio de trabajo
+## También incluye
 
-Reinicia el estado guardado del espacio de trabajo actual, o de todos los espacios de trabajo en todos los editores instalados: datos de extensiones, sesiones de chat de IA y memoria de agentes. Útil cuando un asistente sigue trayendo contexto viejo o una extensión se queda en un estado incorrecto. Tu código y tu configuración global no se tocan.
-
-### Session Manager
-
-Respalda y restaura perfiles de navegador (Chrome, Edge, Brave, Opera), los datos de la app de Antigravity y la configuración de los IDE de JetBrains. Los respaldos "Light" guardan sesiones y preferencias en unos 20 MB.
-
-### Grabaciones del navegador
-
-Borra las grabaciones que guarda el agente de navegador de Antigravity, o programa una limpieza automática diaria o semanal.
-
-## Qué se borra y qué nunca
-
-| Se borra (solo si lo marcas) | Nunca se toca |
+| Función | Qué hace |
 |---|---|
-| Cachés del editor: Cache, Code Cache, GPUCache, CachedData, CachedExtensionVSIXs | Configuración, atajos, snippets, perfiles (`User/`) |
+| Session Manager | Respalda y restaura perfiles de navegador (Chrome, Edge, Brave, Opera), datos de la app de Antigravity y la configuración de los IDE de JetBrains |
+| Browser Recordings | Borra las grabaciones del navegador de Antigravity ahora, o cada día o semana |
+| Accesos en la barra de estado | Botones de un clic para las acciones que más usas |
+| Guía de inicio | Un recorrido guiado en Bienvenida > Tutoriales |
+
+## Lo que nunca se toca
+
+Cada ruta se vuelve a revisar contra una lista protegida justo antes de borrarla.
+
+| Se borra solo si lo marcas | Nunca se toca |
+|---|---|
+| Cachés del editor: Cache, Code Cache, GPUCache, CachedData, CachedExtensionVSIXs | Configuración, atajos, snippets y perfiles (`User/`) |
 | Logs y reportes de errores del editor | Extensiones instaladas |
-| Carpetas de caché de macOS de cada editor | Estado del espacio de trabajo (salvo con Clear Workspace Context) |
+| Carpetas de caché de macOS de cada editor | Estado del espacio de trabajo, salvo con Clear Workspace Context |
 | Caché y logs del agente de Antigravity | Conversaciones, brain, worktrees y knowledge de Antigravity |
 | Caché de GitHub Copilot | Archivos de configuración MCP (`mcp.json`, `mcp_config.json`) |
 | Cachés e índices de JetBrains (opcional) | Credenciales y tokens (`oauth_creds.json`, `token` de HuggingFace) |
 | Modelos descargados de HuggingFace y PyTorch (opcional) | Perfiles de navegador, incluido el de Antigravity |
-| Tus archivos temporales de más de 2 días (opcional) | Local History de JetBrains |
-
-Cada ruta se vuelve a revisar contra esta lista protegida justo antes de borrarla.
+| Tus temporales de más de 2 días (opcional) | Local History de JetBrains |
 
 ## Editores y herramientas compatibles
 
 | Editor o herramienta | Limpieza de caché | Limpiar contexto | Configuración MCP | Uso que se mide |
-|---|---|---|---|---|
+|---|:---:|:---:|:---:|:---:|
 | VS Code y VS Code Insiders | Sí | Sí | Sí | |
 | Cursor | Sí | Sí | Sí | |
 | Windsurf | Sí | Sí | Sí | |
 | Antigravity | Sí | Sí | Sí | Sí |
 | VSCodium | Sí | Sí | Sí | |
-| IDE de JetBrains | Sí (Deep Clean) | | | |
+| IDE de JetBrains | Deep Clean | | | |
 | Claude Code | | | Sí | Sí |
 | Claude Desktop, Gemini CLI, Cline, Roo Code | | | Sí | |
 
-Todas las funciones, incluido el medidor de uso de IA, funcionan en cualquiera de estos editores en Windows, macOS y Linux (VS Code 1.90 o posterior). "Uso que se mide" indica de qué herramientas lee el medidor.
+Todas las funciones, incluido el medidor de uso de IA, funcionan en cualquiera de estos editores en Windows, macOS y Linux (VS Code 1.90 o posterior).
 
-## Comandos
+<details>
+<summary><b>Comandos</b></summary>
 
-Abre la paleta de comandos y escribe **Context Cleaner**:
+Abre la paleta de comandos y escribe **Context Cleaner**.
 
 | Comando | Qué hace |
 |---|---|
@@ -114,8 +134,10 @@ Abre la paleta de comandos y escribe **Context Cleaner**:
 | Session Manager (Backup and Restore) | Respalda o restaura perfiles |
 | Browser Recordings | Borra o programa la limpieza de grabaciones de Antigravity |
 | Get Started | Abre la guía de inicio |
+</details>
 
-## Configuración
+<details>
+<summary><b>Configuración</b></summary>
 
 | Ajuste | Valor por defecto | Descripción |
 |---|---|---|
@@ -127,36 +149,57 @@ Abre la paleta de comandos y escribe **Context Cleaner**:
 | `contextcleaner.aiUsage.includeAntigravity` | `true` | Incluir el uso de Antigravity |
 | `contextcleaner.aiUsage.showInStatusBar` | `true` | Mostrar el medidor en la barra de estado |
 | `contextcleaner.aiUsage.claudeConfigDir` | | Carpeta de datos de Claude Code personalizada |
+| `contextcleaner.aiUsage.refreshIntervalSeconds` | `60` | Cada cuánto se leen las líneas nuevas de los logs |
 | `contextcleaner.clean.tempFileMinAgeDays` | `2` | Antigüedad mínima de los temporales que ofrece Deep Clean |
-| `contextcleaner.statusBar.*` | | Muestra u oculta cada acceso directo de la barra de estado |
+| `contextcleaner.statusBar.*` | | Muestra u oculta cada acceso de la barra de estado |
 | `contextcleaner.ratingPrompt.enabled` | `true` | Pedir una valoración de vez en cuando tras una limpieza grande |
+</details>
 
 ## Privacidad
 
-Context Cleaner no tiene telemetría ni hace peticiones de red. El uso de IA se calcula con archivos que ya están en tu computadora, y no se sube nada a ningún lado.
+Sin telemetría, sin cuentas, sin peticiones de red. Todo lo que muestra Context Cleaner se calcula con archivos que ya están en tu computadora.
 
 ## Preguntas frecuentes
 
-**¿Es seguro usarlo con el editor abierto?**
-Sí. Las cachés se reconstruyen solas. Los archivos en uso se omiten y se reportan. Para un resultado más limpio, reinicia el editor después.
+<details>
+<summary><b>¿Es seguro usarlo con el editor abierto?</b></summary>
 
-**¿Qué tan preciso es el medidor de uso de IA?**
-El conteo de tokens es exacto: son los números que cada herramienta registró en cada solicitud. Ni Claude ni Antigravity guardan tu cuota en disco, así que los porcentajes empiezan como estimación en Claude y como totales de tokens en Antigravity. La primera vez que una herramienta reporta que llegaste a un límite, Context Cleaner aprende tu cuota real y la hora exacta de reinicio a partir de ese evento.
+Sí. Las cachés se reconstruyen solas, y los archivos en uso se omiten y se reportan. Para un resultado más limpio, reinicia el editor después.
+</details>
 
-**¿Por qué el IDE de Antigravity muestra solicitudes pero no tokens?**
-El IDE de Antigravity no guarda el conteo de tokens en disco. El agente y la CLI de Antigravity sí lo hacen, así que su uso se cuenta con exactitud.
+<details>
+<summary><b>¿Limpiar me cierra sesión o me quita extensiones?</b></summary>
 
-**¿Funciona sin conexión y en ventanas remotas o WSL?**
-Funciona completamente sin conexión. Limpia el equipo donde se ejecuta el host de extensiones.
+No. Las credenciales, la configuración y las extensiones están en la lista protegida y nunca se ofrecen para borrar.
+</details>
 
-**¿Clean Current IDE me va a cerrar sesión en algo?**
-No. Las credenciales, la configuración y las extensiones están en la lista protegida.
+<details>
+<summary><b>¿Qué tan preciso es el medidor de uso de IA?</b></summary>
 
-## Contribuir
+El conteo de tokens es exacto: son los números que cada herramienta registró en cada solicitud. Los porcentajes se vuelven exactos para tu cuenta la primera vez que una herramienta reporta que llegaste a un límite. Antes de eso, Claude Code usa una estimación del plan (marcada como tal) y Antigravity muestra totales de tokens.
+</details>
 
-Los issues y pull requests son bienvenidos. Consulta [CONTRIBUTING.md](CONTRIBUTING.md). Las ideas y preguntas van en [Discussions](https://github.com/AntonioCardenas/ContextCleaner/discussions).
+<details>
+<summary><b>¿Por qué el IDE de Antigravity muestra solicitudes pero no tokens?</b></summary>
 
-Si Context Cleaner te ayudó a liberar espacio, una [estrella en GitHub](https://github.com/AntonioCardenas/ContextCleaner) o una valoración en el [Marketplace](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner&ssr=false#review-details) o en [Open VSX](https://open-vsx.org/extension/yeoudev/contextcleaner) ayuda a que otros desarrolladores la encuentren.
+El IDE de Antigravity no guarda el conteo de tokens en disco. El agente y la CLI de Antigravity sí, así que su uso se cuenta con exactitud.
+</details>
+
+<details>
+<summary><b>¿Funciona sin conexión, o en ventanas remotas y WSL?</b></summary>
+
+Funciona completamente sin conexión. Limpia y mide el equipo donde se ejecuta el host de extensiones.
+</details>
+
+## Apoya el proyecto
+
+Si Context Cleaner te liberó espacio o te salvó de un límite inesperado, puedes ayudar a que otros desarrolladores lo encuentren:
+
+- [Dale una estrella en GitHub](https://github.com/AntonioCardenas/ContextCleaner)
+- Valóralo en el [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner&ssr=false#review-details) o en [Open VSX](https://open-vsx.org/extension/yeoudev/contextcleaner)
+- Reporta una caché que no detectó o un formato MCP que no lee en [Issues](https://github.com/AntonioCardenas/ContextCleaner/issues), o comparte ideas en [Discussions](https://github.com/AntonioCardenas/ContextCleaner/discussions)
+
+Las contribuciones son bienvenidas. Consulta [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licencia
 
