@@ -1,436 +1,204 @@
-import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
-import { isWin, isMac, homeDir, log, getCurrentIde } from './utils';
-import { detectWorkspaceType, ProjectType } from './workspaceDetector';
+import * as vscode from 'vscode';
+import { launchLine, McpServerEntry, parseMcpServers, setServerDisabled } from './core/mcpConfig';
+import { existingMcpSources, McpSource } from './core/mcpSources';
 import mcpRelevance from './mcpRelevance.json';
+import { BACK_LABEL, getCurrentIde, getHostEnv, log, shortPath } from './utils';
+import { detectWorkspaceType, ProjectType } from './workspaceDetector';
 
-interface McpServerConfig {
-    command: string;
-    args: string[];
-    env?: { [key: string]: string };
-    disabled?: boolean;
-    disabledTools?: string[];
+interface ServerItem extends vscode.QuickPickItem {
+    source?: McpSource;
+    server?: McpServerEntry;
+    action?: 'back' | 'refresh';
 }
 
-interface McpConfig {
-    mcpServers: { [key: string]: McpServerConfig };
-}
+const COPY_BUTTON: vscode.QuickInputButton = { iconPath: new vscode.ThemeIcon('copy'), tooltip: 'Copy launch command' };
+const OPEN_BUTTON: vscode.QuickInputButton = { iconPath: new vscode.ThemeIcon('go-to-file'), tooltip: 'Open config at this server' };
 
-interface McpQuickPickItem extends vscode.QuickPickItem {
-    isRelevant: boolean;
-    serverName: string;
-    sourcePath: string;
-    sourceName: string;
-    isDisabled: boolean;
-}
-
-/**
- * Check if an MCP server name is relevant to the given project types.
- */
+/** True when a server name matches the detected project type (see mcpRelevance.json). */
 function isMcpRelevant(serverName: string, projectTypes: ProjectType[]): boolean {
     const lowerName = serverName.toLowerCase();
-    
-    // Check universal MCPs first (always relevant)
-    for (const universal of mcpRelevance.universal) {
-        if (lowerName.includes(universal.toLowerCase())) {
-            return true;
-        }
+    if (mcpRelevance.universal.some(u => lowerName.includes(u.toLowerCase()))) { return true; }
+    for (const [pattern, types] of Object.entries(mcpRelevance.mcpServers)) {
+        if (lowerName.includes(pattern.toLowerCase()) && types.some(t => projectTypes.includes(t as ProjectType))) { return true; }
     }
-    
-    // Check project-specific MCPs
-    for (const [mcpPattern, relevantTypes] of Object.entries(mcpRelevance.mcpServers)) {
-        if (lowerName.includes(mcpPattern.toLowerCase())) {
-            // Check if any of the MCP's relevant types match the project types
-            for (const relevantType of relevantTypes) {
-                if (projectTypes.includes(relevantType as ProjectType)) {
-                    return true;
-                }
-            }
-        }
-    }
-    
-    // If project type is unknown, all MCPs are considered relevant
-    if (projectTypes.includes('unknown')) {
-        return true;
-    }
-    
     return false;
 }
 
-/**
- * Helper to normalize paths for comparison
- */
-function isSamePath(p1: string, p2: string): boolean {
-    // Simple normalization for now, can use vscode.Uri for robustness if needed
-    return path.resolve(p1) === path.resolve(p2);
+function isSamePath(a: string, b: string): boolean {
+    const norm = (p: string) => (process.platform === 'linux' ? path.resolve(p) : path.resolve(p).toLowerCase());
+    return norm(a) === norm(b);
 }
 
-/**
- * Read config content, prioritizing open (possibly dirty) documents in VS Code
- */
-async function readConfigContent(filePath: string): Promise<string> {
-    const doc = vscode.workspace.textDocuments.find(d => isSamePath(d.fileName, filePath));
+function openDocument(filePath: string): vscode.TextDocument | undefined {
+    return vscode.workspace.textDocuments.find(d => isSamePath(d.fileName, filePath));
+}
+
+/** Reads a config file, preferring an open editor's unsaved text. */
+async function readConfig(filePath: string): Promise<string> {
+    return openDocument(filePath)?.getText() ?? fs.promises.readFile(filePath, 'utf8');
+}
+
+async function writeConfig(filePath: string, oldText: string, newText: string): Promise<void> {
+    const doc = openDocument(filePath);
     if (doc) {
-        // Return the text from the editor (includes unsaved changes)
-        return doc.getText();
-    }
-    // Fallback to reading from disk
-    return await fs.promises.readFile(filePath, 'utf8');
-}
-
-/**
- * Get the list of MCP config files relevant to the current IDE
- */
-async function getTargetMcpConfigs(): Promise<{ name: string, path: string }[]> {
-    const configs: { name: string, path: string }[] = [];
-    const currentIde = getCurrentIde().toLowerCase();
-    
-    // Check for "Code" (VS Code, VSCodium, etc)
-    const isVSCode = currentIde.includes("code") || currentIde.includes("codium");
-    const isCursor = currentIde.includes("cursor");
-    const isWindsurf = currentIde.includes("windsurf");
-    const isAntigravity = currentIde.includes("antigravity");
-    const isJetBrains = currentIde.includes("jetbrains") || currentIde.includes("intellij") || currentIde.includes("webstorm");
-
-    // 1. VS Code MCP settings
-    if (isVSCode || isCursor) { // Cursor also often respects/uses VS Code extensions
-        const vscodeSettingsPath = path.join(homeDir, '.vscode', 'mcp.json');
-        if (fs.existsSync(vscodeSettingsPath)) {
-            configs.push({ name: "Global MCP Settings", path: vscodeSettingsPath });
-        }
-        
-        // Check Workspace Specific MCP config (Root of workspace/.vscode/mcp.json)
-        // This allows per-project MCP settings
-        if (vscode.workspace.workspaceFolders) {
-            for (const folder of vscode.workspace.workspaceFolders) {
-                const workspaceMcp = path.join(folder.uri.fsPath, '.vscode', 'mcp.json');
-                if (fs.existsSync(workspaceMcp)) {
-                    configs.push({ name: `Workspace (${folder.name})`, path: workspaceMcp });
-                }
-            }
-        }
-    }
-
-    // 2. Cursor IDE Config
-    if (isCursor) {
-        const cursorPath = path.join(homeDir, '.cursor', 'mcp.json');
-        if (fs.existsSync(cursorPath)) {
-            configs.push({ name: "Cursor Global", path: cursorPath });
-        }
-    }
-
-    // 3. Antigravity / Gemini CLI Config
-    // If running inside Antigravity or explicitly requested, or maybe strictly "current IDE"
-    // If the IDE IS Antigravity, we show it. 
-    if (isAntigravity) {
-        const antigravityPath = path.join(homeDir, '.gemini', 'antigravity', 'mcp_config.json');
-        if (fs.existsSync(antigravityPath)) {
-            configs.push({ name: "Antigravity (Gemini)", path: antigravityPath });
-        }
-    }
-
-    // 4. JetBrains
-    if (isJetBrains) {
-         const jetbrainsConfigDir = isMac 
-            ? path.join(homeDir, 'Library', 'Application Support', 'JetBrains')
-            : isWin 
-                ? path.join(process.env.APPDATA || '', 'JetBrains')
-                : path.join(homeDir, '.config', 'JetBrains');
-        
-        if (fs.existsSync(jetbrainsConfigDir)) {
-            try {
-                const jetbrainsDirs = await fs.promises.readdir(jetbrainsConfigDir);
-                for (const dir of jetbrainsDirs) {
-                    const mcpConfigPath = path.join(jetbrainsConfigDir, dir, 'options', 'mcp.json');
-                    if (fs.existsSync(mcpConfigPath)) {
-                        configs.push({ name: `JetBrains (${dir})`, path: mcpConfigPath });
-                    }
-                }
-            } catch (e) {}
-        }
-    }
-
-    return configs;
-}
-
-export async function getMcpStatus(): Promise<{ count: number, message: string }> {
-    try {
-        const configs = await getTargetMcpConfigs();
-
-        if (configs.length === 0) {
-            return { count: 0, message: "No MCP configurations found for current IDE." };
-        }
-
-        let totalServers = 0;
-        let activeServers = 0;
-
-        for (const c of configs) {
-            try {
-                const content = await readConfigContent(c.path);
-                const json = JSON.parse(content) as McpConfig;
-                if (json.mcpServers) {
-                    const servers = Object.values(json.mcpServers);
-                    totalServers += servers.length;
-                    activeServers += servers.filter(s => !s.disabled).length;
-                }
-            } catch (e) {
-                // Ignore parse errors for status check
-            }
-        }
-
-        return { 
-            count: totalServers, 
-            message: `Found ${totalServers} servers (${activeServers} active) in ${configs.length} file(s).` 
-        };
-
-    } catch (error: any) {
-        return { count: 0, message: error.message };
+        const edit = new vscode.WorkspaceEdit();
+        edit.replace(doc.uri, new vscode.Range(doc.positionAt(0), doc.positionAt(oldText.length)), newText);
+        await vscode.workspace.applyEdit(edit);
+        await doc.save();
+    } else {
+        await fs.promises.writeFile(filePath, newText, 'utf8');
     }
 }
 
-export async function invokeRefreshMcpConfig() {
-    const status = await getMcpStatus();
-    log(`[Refresh] ${status.message}`);
-    vscode.window.showInformationMessage(`MCP Refresh: ${status.message}`);
+function sourcesFor(context: vscode.ExtensionContext): McpSource[] {
+    const current = getCurrentIde(context);
+    return existingMcpSources(getHostEnv(), {
+        userDataDir: current.userDataDir,
+        ideName: current.name,
+        workspaceFolders: (vscode.workspace.workspaceFolders ?? []).map(f => ({ name: f.name, path: f.uri.fsPath })),
+    });
 }
 
-export async function invokeMcpInspector() {
-    log("Inspecting MCP Configurations...");
-    
-    try {
-        // Detect workspace type
-        const workspaceInfo = await detectWorkspaceType();
-        log(`Detected project type(s): ${workspaceInfo.types.join(', ')}`);
-        
-        const configs = await getTargetMcpConfigs();
-        const items: McpQuickPickItem[] = [];
-
-        // Build list items
-        if (configs.length > 0) {
-            log(`Found ${configs.length} configuration file(s) to check.`);
-            
-            const relevantItems: McpQuickPickItem[] = [];
-            const otherItems: McpQuickPickItem[] = [];
-
-            for (const c of configs) {
-                try {
-                    const content = await readConfigContent(c.path);
-                    const json = JSON.parse(content) as McpConfig;
-                    
-                    if (json.mcpServers) {
-                        for (const [serverName, config] of Object.entries(json.mcpServers)) {
-                            const isRelevant = isMcpRelevant(serverName, workspaceInfo.types);
-                            const isDisabled = config.disabled === true;
-                            // Status icon for visual feedback
-                            const statusIcon = isDisabled ? '$(circle-slash)' : '$(check)';
-                            const statusText = isDisabled ? '[Disabled]' : '[Active]';
-
-                            const item: McpQuickPickItem = {
-                                label: `${serverName}`,
-                                description: `${statusText} • ${c.name}`, 
-                                detail: `${config.command} ${config.args.join(' ')}`,
-                                isRelevant,
-                                serverName,
-                                sourcePath: c.path,
-                                sourceName: c.name,
-                                isDisabled,
-                                picked: !isDisabled // functionality matches checked state
-                            };
-                            
-                            if (isRelevant) {
-                                relevantItems.push(item);
-                            } else {
-                                otherItems.push(item);
-                            }
-                        }
-                    }
-                } catch (e: any) {
-                    log(`Error reading ${c.name}: ${e.message}`);
-                }
-            }
-
-            if (relevantItems.length > 0) {
-                items.push({ 
-                    label: "Relevant Servers", 
-                    kind: vscode.QuickPickItemKind.Separator,
-                    isRelevant: false, serverName: "", sourcePath: "", sourceName: "", isDisabled: false
-                });
-                items.push(...relevantItems);
-            }
-            
-            if (otherItems.length > 0) {
-                 items.push({ 
-                    label: "Other Servers", 
-                    kind: vscode.QuickPickItemKind.Separator,
-                    isRelevant: false, serverName: "", sourcePath: "", sourceName: "", isDisabled: false
-                });
-                items.push(...otherItems);
-            }
-        }
-
-        // Create the QuickPick
-        const picker = vscode.window.createQuickPick<McpQuickPickItem>();
-        picker.title = "Active MCP Servers";
-        picker.placeholder = items.length > 0 
-            ? "Select servers to ENABLE (Checked = Active). Uncheck to Disable." 
-            : "No MCP servers found.";
-        picker.canSelectMany = true;
-        picker.matchOnDetail = true;
-
-        // Add Back Button as a special item
-        const backItem: McpQuickPickItem = {
-            label: "$(arrow-left) Back",
-            description: "Return to Main Menu",
-            alwaysShow: true,
-            isRelevant: false, serverName: "BACK", sourcePath: "", sourceName: "", isDisabled: false
-        };
-
-        // If no items, show a placeholder disabled item or just rely on empty list + back button
-        if (items.length === 0) {
-             items.push({
-                 label: "No MCP configurations found",
-                 description: "Check your mcp.json files",
-                 alwaysShow: true,
-                 picked: false,
-                 isRelevant: false, serverName: "", sourcePath: "", sourceName: "", isDisabled: true
-             } as McpQuickPickItem); // Cast to treat as item
-             // Actually, we can just disable it via logic or let it be. 
-             // Ideally we just show the Back button.
-        }
-
-        picker.items = [backItem, ...items];
-        
-        // Handle Selection (CheckBoxes) and Acceptance (Enter/OK)
-        // With canSelectMany, 'onDidChangeSelection' fires when checks change. 
-        // We need to watch for "Back" being checked.
-
-        picker.onDidChangeSelection(selection => {
-            if (selection.some(i => i.label === "$(arrow-left) Back")) {
-               picker.dispose();
-               vscode.commands.executeCommand("contextcleaner.mainMenu");
-            }
-        });
-
-        picker.onDidAccept(async () => {
-            const selected = picker.selectedItems;
-             // Filter out non-server items just in case
-            const validSelected = selected.filter(i => i.serverName !== "BACK" && i.serverName !== "");
-            
-            picker.hide();
-            
-            // Calculate Diffs
-            // We need to know the ORIGINAL state of items presented.
-            // Items in 'items' array (excluding headers/back) represent the universe.
-            const serverItems = items.filter(i => i.kind !== vscode.QuickPickItemKind.Separator && i.serverName && i.serverName !== "BACK");
-
-            const itemsToEnable: McpQuickPickItem[] = [];
-            const itemsToDisable: McpQuickPickItem[] = [];
-
-            for (const item of serverItems) {
-                const isSelected = validSelected.some(s => s === item);
-                
-                // Logic: 
-                // item.isDisabled is the DISK state.
-                // isSelected is the NEW DESIRED state (Active).
-                
-                if (isSelected && item.isDisabled) {
-                    // Was disabled, User checked it (Active) -> Enable
-                    itemsToEnable.push(item);
-                } else if (!isSelected && !item.isDisabled) {
-                    // Was enabled, User unchecked it -> Disable
-                    itemsToDisable.push(item);
-                }
-            }
-
-            if (itemsToEnable.length > 0 || itemsToDisable.length > 0) {
-                await saveMcpStates(itemsToEnable, itemsToDisable);
-                const msg = `Updated: Enabled ${itemsToEnable.length}, Disabled ${itemsToDisable.length}`;
-                vscode.window.showInformationMessage(msg);
-                invokeMcpInspector(); // Refresh
-            }
-            
-            picker.dispose();
-        });
-
-        picker.onDidHide(() => picker.dispose());
-        picker.show();
-
-    } catch (error: any) {
-        log(`Error during inspection: ${error.message}`);
-        vscode.window.showErrorMessage(`MCP Inspector Error: ${error.message}`);
-    }
-}
-
-async function saveMcpStates(toEnable: McpQuickPickItem[], toDisable: McpQuickPickItem[]) {
-    // Group updates by file path to minimize IO
-    const updatesByFile = new Map<string, Map<string, boolean>>();
-
-    const addUpdate = (item: McpQuickPickItem, enable: boolean) => {
-        if (!updatesByFile.has(item.sourcePath)) {
-            updatesByFile.set(item.sourcePath, new Map());
-        }
-        updatesByFile.get(item.sourcePath)!.set(item.serverName, enable);
-    };
-
-    toEnable.forEach(item => addUpdate(item, true));
-    toDisable.forEach(item => addUpdate(item, false));
-
-    for (const [filePath, updates] of updatesByFile) {
+async function loadServers(context: vscode.ExtensionContext): Promise<{ source: McpSource; servers: McpServerEntry[]; error?: string }[]> {
+    const result = [];
+    for (const source of sourcesFor(context)) {
         try {
-            // Check for open document to respect dirty state and ensure immediate update
-            const doc = vscode.workspace.textDocuments.find(d => isSamePath(d.fileName, filePath));
-            
-            let content: string;
-            if (doc) {
-                content = doc.getText();
+            const parsed = parseMcpServers(await readConfig(source.path), source.containers);
+            if (parsed.errors.length && parsed.servers.length === 0) {
+                result.push({ source, servers: [], error: parsed.errors[0] });
             } else {
-                content = await fs.promises.readFile(filePath, 'utf8');
+                result.push({ source, servers: parsed.servers });
             }
-
-            const config = JSON.parse(content) as McpConfig;
-            let modified = false;
-
-            if (config.mcpServers) {
-                for (const [serverName, enable] of updates) {
-                    if (config.mcpServers[serverName]) {
-                        if (enable) {
-                            if (config.mcpServers[serverName].disabled) {
-                                delete config.mcpServers[serverName].disabled;
-                                modified = true;
-                            }
-                        } else {
-                            if (!config.mcpServers[serverName].disabled) {
-                                config.mcpServers[serverName].disabled = true;
-                                modified = true;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (modified) {
-                const newContent = JSON.stringify(config, null, 2);
-                
-                if (doc) {
-                    const edit = new vscode.WorkspaceEdit();
-                    const fullRange = new vscode.Range(
-                        doc.positionAt(0),
-                        doc.positionAt(content.length)
-                    );
-                    edit.replace(doc.uri, fullRange, newContent);
-                    await vscode.workspace.applyEdit(edit);
-                    await doc.save();
-                } else {
-                    await fs.promises.writeFile(filePath, newContent, 'utf8');
-                }
-                log(`Updated ${filePath}`);
-            }
-        } catch (e: any) {
-            log(`Failed to update ${filePath}: ${e.message}`);
-            vscode.window.showErrorMessage(`Failed to update settings file: ${e.message}`);
+        } catch (e) {
+            result.push({ source, servers: [], error: e instanceof Error ? e.message : String(e) });
         }
+    }
+    return result;
+}
+
+export async function getMcpStatus(context: vscode.ExtensionContext): Promise<{ count: number; message: string }> {
+    const loaded = await loadServers(context);
+    const servers = loaded.flatMap(l => l.servers);
+    const active = servers.filter(s => !s.disabled).length;
+    const files = loaded.filter(l => l.servers.length > 0).length;
+    return {
+        count: servers.length,
+        message: servers.length === 0 ? 'No MCP servers found in any known config file.' : `Found ${servers.length} servers (${active} active) in ${files} config file(s).`,
+    };
+}
+
+export async function invokeRefreshMcpConfig(context: vscode.ExtensionContext): Promise<void> {
+    const status = await getMcpStatus(context);
+    log(`[MCP] ${status.message}`);
+    vscode.window.showInformationMessage(`MCP: ${status.message}`);
+}
+
+async function buildItems(context: vscode.ExtensionContext, projectTypes: ProjectType[]): Promise<ServerItem[]> {
+    const items: ServerItem[] = [
+        { label: BACK_LABEL, description: 'Return to the main menu', action: 'back', alwaysShow: true },
+        { label: '$(refresh) Refresh', description: 'Re-read every MCP config file', action: 'refresh', alwaysShow: true },
+    ];
+    const known = !projectTypes.includes('unknown');
+    for (const { source, servers, error } of await loadServers(context)) {
+        items.push({ label: `${source.label}${source.toggleable ? '' : ' (read-only)'}`, kind: vscode.QuickPickItemKind.Separator });
+        if (error) {
+            items.push({ label: `$(warning) Could not read ${path.basename(source.path)}`, description: error, detail: shortPath(source.path), source });
+            continue;
+        }
+        if (servers.length === 0) {
+            items.push({ label: 'No servers configured', detail: shortPath(source.path), source });
+            continue;
+        }
+        for (const server of servers) {
+            const state = server.disabled ? '$(circle-slash) off' : '$(pass) on';
+            const relevant = known && isMcpRelevant(server.name, projectTypes) ? ' | relevant to this project' : '';
+            items.push({
+                label: server.name,
+                description: `${state} | ${server.transport}${relevant}`,
+                detail: launchLine(server),
+                source,
+                server,
+                buttons: server.transport === 'stdio' ? [COPY_BUTTON, OPEN_BUTTON] : [OPEN_BUTTON],
+            });
+        }
+    }
+    return items;
+}
+
+async function openAtServer(source: McpSource, server?: McpServerEntry): Promise<void> {
+    const doc = await vscode.workspace.openTextDocument(source.path);
+    const editor = await vscode.window.showTextDocument(doc);
+    if (server) {
+        const pos = doc.positionAt(server.offset);
+        editor.selection = new vscode.Selection(pos, pos);
+        editor.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
     }
 }
 
+export async function invokeMcpInspector(context: vscode.ExtensionContext): Promise<void> {
+    const workspace = await detectWorkspaceType();
+    log(`[MCP] Project type(s): ${workspace.types.join(', ')}`);
 
+    const picker = vscode.window.createQuickPick<ServerItem>();
+    picker.title = 'MCP Inspector';
+    picker.placeholder = 'Select a server to turn it on or off (where the tool supports it), or to open its config';
+    picker.matchOnDescription = true;
+    picker.matchOnDetail = true;
+    picker.busy = true;
+    picker.show();
+
+    const reload = async () => {
+        picker.busy = true;
+        picker.items = await buildItems(context, workspace.types);
+        picker.busy = false;
+    };
+    await reload();
+
+    picker.onDidTriggerItemButton(async e => {
+        const { server, source } = e.item;
+        if (!server || !source) { return; }
+        if (e.button === COPY_BUTTON) {
+            await vscode.env.clipboard.writeText(launchLine(server));
+            vscode.window.showInformationMessage(`Copied the launch command for ${server.name}.`);
+        } else {
+            picker.hide();
+            await openAtServer(source, server);
+        }
+    });
+
+    picker.onDidAccept(async () => {
+        const item = picker.selectedItems[0];
+        if (!item) { return; }
+        if (item.action === 'back') {
+            picker.hide();
+            await vscode.commands.executeCommand('contextcleaner.mainMenu');
+            return;
+        }
+        if (item.action === 'refresh') {
+            await reload();
+            return;
+        }
+        if (!item.source) { return; }
+        if (!item.server || !item.source.toggleable) {
+            picker.hide();
+            await openAtServer(item.source, item.server);
+            return;
+        }
+        try {
+            const text = await readConfig(item.source.path);
+            const updated = setServerDisabled(text, item.server.keyPath, !item.server.disabled);
+            await writeConfig(item.source.path, text, updated);
+            log(`[MCP] ${item.server.disabled ? 'Enabled' : 'Disabled'} ${item.server.name} in ${item.source.path}`);
+            vscode.window.setStatusBarMessage(`MCP: ${item.server.name} turned ${item.server.disabled ? 'on' : 'off'}`, 4000);
+            await reload();
+        } catch (e) {
+            const message = e instanceof Error ? e.message : String(e);
+            log(`[MCP] Failed to update ${item.source.path}: ${message}`);
+            vscode.window.showErrorMessage(`Could not update ${path.basename(item.source.path)}: ${message}`);
+        }
+    });
+
+    picker.onDidHide(() => picker.dispose());
+}

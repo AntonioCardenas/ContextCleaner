@@ -1,80 +1,132 @@
 {
   "name": "contextcleaner",
-  "displayName": "Context Cleaner",
-  "description": "Context Cleaner is a VS Code extension that works in Cursor Antigravity and open VS Code compatible IDEs to clean context and IDE stuff like temp files, antigravity traces, etc.",
+  "displayName": "Context Cleaner - IDE Cache Cleaner, AI Usage Meter & MCP Manager",
+  "description": "Free disk space and reset AI context in VS Code, Cursor, Windsurf and Antigravity. Safe scan-first cache cleaner, Claude Code and Antigravity usage meter, MCP server manager, browser profile backups. No telemetry.",
+  "version": "1.3.0",
   "publisher": "yeoudev",
   "author": {
     "name": "Antonio Cardenas",
     "email": "me@yeou.dev",
     "url": "https://github.com/antoniocardenas"
   },
-  "version": "1.2.3",
+  "license": "MIT",
+  "homepage": "https://github.com/AntonioCardenas/ContextCleaner#readme",
+  "bugs": {
+    "url": "https://github.com/AntonioCardenas/ContextCleaner/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/antoniocardenas/ContextCleaner"
+    "url": "https://github.com/AntonioCardenas/ContextCleaner"
   },
+  "qna": "https://github.com/AntonioCardenas/ContextCleaner/discussions",
   "engines": {
     "vscode": "^1.90.0"
   },
   "icon": "resources/icon.png",
+  "galleryBanner": {
+    "color": "#0f172a",
+    "theme": "dark"
+  },
   "pricing": "Free",
   "keywords": [
-    "ContextCleaner",
-    "Context Cleaner",
-    "cache",
-    "cleaner",
-    "mcp",
-    "antigravity",
+    "clear cache",
+    "cache cleaner",
+    "disk space",
+    "cleanup",
+    "workspace storage",
     "cursor",
-    "ide",
-    "vscode"
+    "windsurf",
+    "antigravity",
+    "vscodium",
+    "copilot",
+    "claude code",
+    "claude usage",
+    "token usage",
+    "usage limit",
+    "gemini",
+    "mcp",
+    "mcp server",
+    "model context protocol",
+    "ai context",
+    "reset",
+    "browser backup",
+    "privacy",
+    "jetbrains",
+    "huggingface",
+    "Context Cleaner"
   ],
   "categories": [
     "AI",
-    "Other"
+    "Other",
+    "Visualization"
   ],
   "activationEvents": [
-    "onStartupFinished",
-    "onCommand:contextcleaner.mainMenu"
+    "onStartupFinished"
   ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
       {
         "command": "contextcleaner.mainMenu",
-        "title": "ContextCleaner: Main Menu"
-      },
-      {
-        "command": "contextcleaner.cleaner",
-        "title": "ContextCleaner: System Cleaner"
+        "title": "Main Menu",
+        "category": "Context Cleaner",
+        "icon": "$(trash)"
       },
       {
         "command": "contextcleaner.cleanCurrent",
-        "title": "ContextCleaner: Clean Current IDE"
+        "title": "Clean Current IDE",
+        "category": "Context Cleaner"
       },
       {
         "command": "contextcleaner.cleanAll",
-        "title": "ContextCleaner: Deep Clean (All IDEs)"
-      },
-      {
-        "command": "contextcleaner.sessionManager",
-        "title": "ContextCleaner: Session Manager"
+        "title": "Deep Clean (All IDEs and AI Tools)",
+        "category": "Context Cleaner"
       },
       {
         "command": "contextcleaner.cleanContext",
-        "title": "ContextCleaner: Clear Workspace Context"
+        "title": "Clear Workspace Context",
+        "category": "Context Cleaner"
+      },
+      {
+        "command": "contextcleaner.aiUsage",
+        "title": "Show AI Usage (Claude Code and Antigravity)",
+        "category": "Context Cleaner",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "contextcleaner.aiUsage.refresh",
+        "title": "Refresh AI Usage",
+        "category": "Context Cleaner"
+      },
+      {
+        "command": "contextcleaner.aiUsage.calibrate",
+        "title": "AI Usage: I Just Hit My Claude Limit",
+        "category": "Context Cleaner"
       },
       {
         "command": "contextcleaner.showMcps",
-        "title": "ContextCleaner: Show Active MCPs"
+        "title": "MCP Inspector",
+        "category": "Context Cleaner"
       },
       {
         "command": "contextcleaner.refreshConfig",
-        "title": "ContextCleaner: Refresh MCP Config"
+        "title": "Refresh MCP Config",
+        "category": "Context Cleaner"
+      },
+      {
+        "command": "contextcleaner.sessionManager",
+        "title": "Session Manager (Backup and Restore)",
+        "category": "Context Cleaner"
       },
       {
         "command": "contextcleaner.browserRecordings",
-        "title": "ContextCleaner: Browser Recordings"
+        "title": "Browser Recordings",
+        "category": "Context Cleaner"
+      },
+      {
+        "command": "contextcleaner.openWalkthrough",
+        "title": "Get Started",
+        "category": "Context Cleaner"
       }
     ],
     "keybindings": [
@@ -85,7 +137,7 @@
       }
     ],
     "configuration": {
-      "title": "ContextCleaner",
+      "title": "Context Cleaner",
       "properties": {
         "contextcleaner.statusBar.showMainMenu": {
           "type": "boolean",
@@ -111,28 +163,187 @@
           "type": "boolean",
           "default": false,
           "description": "Show the 'Session Manager' shortcut in the status bar (if enabled)."
+        },
+        "contextcleaner.clean.tempFileMinAgeDays": {
+          "type": "number",
+          "default": 2,
+          "minimum": 1,
+          "description": "Deep Clean only removes your own temp files older than this many days."
+        },
+        "contextcleaner.aiUsage.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Read Claude Code and Antigravity logs on this machine to show AI usage. Nothing is sent anywhere."
+        },
+        "contextcleaner.aiUsage.showInStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the AI usage meter in the status bar."
+        },
+        "contextcleaner.aiUsage.includeAntigravity": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include Antigravity usage (token counts from the agent and CLI, quota events from its logs)."
+        },
+        "contextcleaner.aiUsage.plan": {
+          "type": "string",
+          "default": "pro",
+          "enum": [
+            "pro",
+            "max5x",
+            "max20x",
+            "api",
+            "custom"
+          ],
+          "enumDescriptions": [
+            "Claude Pro",
+            "Claude Max 5x",
+            "Claude Max 20x",
+            "Claude API, pay as you go (show cost only)",
+            "Use only the budgets set below"
+          ],
+          "markdownDescription": "Your Claude plan. Used for a starting estimate until Claude Code logs a real limit event, which then sets the quota automatically."
+        },
+        "contextcleaner.aiUsage.sessionBudgetUsd": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "markdownDescription": "Your own 5-hour budget in API-equivalent dollars. `0` uses the quota learned from your last limit event, or the plan estimate. Set it with **AI Usage: I Just Hit My Claude Limit**."
+        },
+        "contextcleaner.aiUsage.weeklyBudgetUsd": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "markdownDescription": "Your own weekly budget in API-equivalent dollars. `0` uses the learned quota or the plan estimate."
+        },
+        "contextcleaner.aiUsage.weeklyResetDay": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "sunday",
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday"
+          ],
+          "markdownDescription": "When your Claude weekly limit resets. `auto` learns it from Claude's weekly limit message and assumes Monday 00:00 until then."
+        },
+        "contextcleaner.aiUsage.weeklyResetHour": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 23,
+          "description": "Hour (0-23, local time) of the weekly reset when a reset day is set."
+        },
+        "contextcleaner.aiUsage.claudeConfigDir": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Claude Code data folder. Empty uses `CLAUDE_CONFIG_DIR`, then `~/.claude` and `~/.config/claude`."
+        },
+        "contextcleaner.aiUsage.refreshIntervalSeconds": {
+          "type": "number",
+          "default": 60,
+          "minimum": 15,
+          "description": "How often to re-read usage logs. Only new bytes are read."
+        },
+        "contextcleaner.ratingPrompt.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Occasionally ask for a rating after a cleanup frees a lot of space. Never more than once a month."
         }
       }
-    }
+    },
+    "walkthroughs": [
+      {
+        "id": "contextcleaner.gettingStarted",
+        "title": "Get started with Context Cleaner",
+        "description": "Free disk space safely, see every MCP server, and track your AI usage.",
+        "steps": [
+          {
+            "id": "scan",
+            "title": "Scan before you clean",
+            "description": "Context Cleaner always scans first and shows sizes. You pick what goes.\n[Clean Current IDE](command:contextcleaner.cleanCurrent)",
+            "media": {
+              "markdown": "media/walkthrough/scan.md"
+            },
+            "completionEvents": [
+              "onCommand:contextcleaner.cleanCurrent"
+            ]
+          },
+          {
+            "id": "deep",
+            "title": "Deep clean every tool",
+            "description": "Caches from every installed editor, JetBrains and AI tools, each one opt-in.\n[Deep Clean](command:contextcleaner.cleanAll)",
+            "media": {
+              "markdown": "media/walkthrough/deep.md"
+            },
+            "completionEvents": [
+              "onCommand:contextcleaner.cleanAll"
+            ]
+          },
+          {
+            "id": "usage",
+            "title": "Track Claude Code and Antigravity usage",
+            "description": "Exact token counts from local logs, and quotas learned from real limit events.\n[Show AI Usage](command:contextcleaner.aiUsage)",
+            "media": {
+              "markdown": "media/walkthrough/usage.md"
+            },
+            "completionEvents": [
+              "onCommand:contextcleaner.aiUsage"
+            ]
+          },
+          {
+            "id": "mcp",
+            "title": "See every MCP server in one place",
+            "description": "VS Code, Cursor, Windsurf, Antigravity, Claude Code, Claude Desktop, Gemini CLI, Cline and Roo Code.\n[Open MCP Inspector](command:contextcleaner.showMcps)",
+            "media": {
+              "markdown": "media/walkthrough/mcp.md"
+            },
+            "completionEvents": [
+              "onCommand:contextcleaner.showMcps"
+            ]
+          },
+          {
+            "id": "statusbar",
+            "title": "Choose your status bar shortcuts",
+            "description": "Press Ctrl+Alt+C (Cmd+Alt+C on macOS) for the main menu, or pin shortcuts to the status bar.\n[Open Settings](command:workbench.action.openSettings?%5B%22contextcleaner%22%5D)",
+            "media": {
+              "markdown": "media/walkthrough/statusbar.md"
+            }
+          }
+        ]
+      }
+    ]
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
-    "create": "npx vsce package",
+    "clean": "node -e \"require('fs').rmSync('out',{recursive:true,force:true})\"",
+    "compile": "npm run clean && tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "pretest": "npm run compile && npm run lint",
     "lint": "eslint src",
+    "test:unit": "node --test \"out/test/unit/**/*.test.js\"",
+    "pretest": "npm run compile && npm run lint",
     "test": "vscode-test",
-    "publish:ovsx": "npx ovsx publish"
+    "package": "vsce package",
+    "publish:vsce": "vsce publish",
+    "publish:ovsx": "ovsx publish"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1"
   },
   "devDependencies": {
-    "@types/vscode": "^1.90.0",
     "@types/mocha": "^10.0.10",
-    "@types/node": "22.x",
-    "typescript-eslint": "^8.52.0",
-    "eslint": "^9.39.2",
-    "typescript": "^5.9.3",
-    "@vscode/test-cli": "^0.0.12",
-    "@vscode/test-electron": "^2.5.2"
+    "@types/node": "^20.19.43",
+    "@types/vscode": "^1.90.0",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "eslint": "^10.16.0",
+    "ovsx": "^1.4.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
   }
 }
