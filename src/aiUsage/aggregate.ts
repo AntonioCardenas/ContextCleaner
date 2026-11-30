@@ -207,6 +207,8 @@ export interface Budget {
     source: BudgetSource;
     /** For limit-event budgets: when the limit was hit. */
     learnedAt?: number;
+    /** A budget from settings that is older than the learned limit, so it is not used. */
+    ignoredManual?: number;
 }
 
 export function percent(value: number, budget: number | undefined): number | undefined {

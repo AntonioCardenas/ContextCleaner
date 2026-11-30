@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { HostEnv } from './env';
 
-export type IdeId = 'vscode' | 'vscode-insiders' | 'vscodium' | 'cursor' | 'windsurf' | 'antigravity';
+export type IdeId = 'vscode' | 'vscode-insiders' | 'vscodium' | 'cursor' | 'windsurf' | 'antigravity-ide' | 'antigravity';
 
 export interface IdeDef {
     id: IdeId;
@@ -24,7 +24,9 @@ export const IDES: IdeDef[] = [
     { id: 'vscodium', name: 'VSCodium', dataDirName: 'VSCodium', macBundleIds: ['com.vscodium'], uriSchemes: ['vscodium'], appNameHints: ['vscodium'] },
     { id: 'cursor', name: 'Cursor', dataDirName: 'Cursor', macBundleIds: ['com.todesktop.230313mzl4w4u92'], uriSchemes: ['cursor'], appNameHints: ['cursor'] },
     { id: 'windsurf', name: 'Windsurf', dataDirName: 'Windsurf', macBundleIds: ['com.exafunction.windsurf'], uriSchemes: ['windsurf'], appNameHints: ['windsurf'] },
-    { id: 'antigravity', name: 'Antigravity', dataDirName: 'Antigravity', macBundleIds: ['com.google.antigravity-ide', 'com.google.antigravity'], uriSchemes: ['antigravity'], appNameHints: ['antigravity'] },
+    // Listed before 'antigravity' so "Antigravity IDE" is matched by the more specific entry.
+    { id: 'antigravity-ide', name: 'Antigravity IDE', dataDirName: 'Antigravity IDE', macBundleIds: ['com.google.antigravity-ide'], uriSchemes: ['antigravity-ide'], appNameHints: ['antigravity ide'] },
+    { id: 'antigravity', name: 'Antigravity', dataDirName: 'Antigravity', macBundleIds: ['com.google.antigravity'], uriSchemes: ['antigravity'], appNameHints: ['antigravity'] },
 ];
 
 export interface IdeInstall {

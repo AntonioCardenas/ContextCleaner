@@ -13,6 +13,9 @@ export interface UsageSettings {
     /** "auto" learns the reset from Claude's weekly limit message, falling back to Monday 00:00. */
     weeklyResetDay: string;
     weeklyResetHour: number;
+    /** When the budgets were last set with the calibrate command. Hand-edited values have no timestamp. */
+    sessionBudgetSetAt?: number;
+    weeklyBudgetSetAt?: number;
 }
 
 export interface ProviderView {
@@ -92,16 +95,22 @@ export function buildClaudeView(data: SourceData, settings: UsageSettings, now: 
     const weekCal = calibrate(events, 'claude-week', sum, () => undefined);
 
     const preset = settings.plan === 'pro' || settings.plan === 'max5x' || settings.plan === 'max20x' ? PLAN_PRESETS[settings.plan] : undefined;
-    const pick = (cal: typeof sessionCal, manual: number, estimate: number | undefined): Budget => {
+    // The most recent real information wins: a budget set with the calibrate
+    // command after the last limit event, otherwise the learned limit, then a
+    // hand-set budget, then the plan estimate.
+    const pick = (cal: typeof sessionCal, manual: number, manualSetAt: number | undefined, estimate: number | undefined): Budget => {
         if (settings.plan === 'api') { return { source: 'none' }; }
-        // A budget the user set on purpose wins; otherwise a real limit event beats the plan estimate.
-        if (manual > 0) { return { value: manual, source: 'manual' }; }
-        if (cal) { return { value: cal.budget, source: 'limit-event', learnedAt: cal.event.ts }; }
+        if (manual > 0 && (!cal || (manualSetAt !== undefined && manualSetAt > cal.event.ts))) {
+            return { value: manual, source: 'manual' };
+        }
+        if (cal) {
+            return { value: cal.budget, source: 'limit-event', learnedAt: cal.event.ts, ignoredManual: manual > 0 ? manual : undefined };
+        }
         if (estimate !== undefined) { return { value: estimate, source: 'plan-estimate' }; }
         return { source: 'none' };
     };
 
-    const sessionBudget = pick(sessionCal, settings.sessionBudgetUsd, preset?.session);
+    const sessionBudget = pick(sessionCal, settings.sessionBudgetUsd, settings.sessionBudgetSetAt, preset?.session);
     // Until a weekly limit is seen, scale the weekly estimate by what the
     // 5-hour quota turned out to be compared with the plan estimate.
     let weekEstimate = preset?.week;
@@ -119,7 +128,7 @@ export function buildClaudeView(data: SourceData, settings: UsageSettings, now: 
         metric,
         summary,
         sessionBudget,
-        weekBudget: pick(weekCal, settings.weeklyBudgetUsd, weekEstimate),
+        weekBudget: pick(weekCal, settings.weeklyBudgetUsd, settings.weeklyBudgetSetAt, weekEstimate),
         activeLimit: sessionLimit ?? weekLimit,
         sessionExact: !!sessionWindow,
         weekExact: !!weekWindow || !auto,

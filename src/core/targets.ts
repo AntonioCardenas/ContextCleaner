@@ -139,7 +139,7 @@ export function buildTargets(ctx: TargetContext): CleanTarget[] {
     }
 
     if (scope === 'current') {
-        if (current?.def?.id === 'antigravity') { targets.push(...antigravityAgentTargets(env)); }
+        if (current?.def?.id === 'antigravity' || current?.def?.id === 'antigravity-ide') { targets.push(...antigravityAgentTargets(env)); }
         if (current?.def?.id === 'vscode' || current?.def?.id === 'vscode-insiders') { targets.push(copilotTarget(env)); }
         return targets;
     }

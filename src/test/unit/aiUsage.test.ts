@@ -128,7 +128,7 @@ test('calibration learns the quota from the first limit event of the window', ()
     assert.equal(cal.event.ts, start + 3 * HOUR);
 });
 
-test('budget priority: manual, then learned limit, then plan estimate', () => {
+test('budget priority: the most recent information wins', () => {
     const start = new Date(2026, 10, 20, 17, 0, 0).getTime();
     const records = [rec(start + HOUR, 40)];
     const events: LimitEvent[] = [{ pool: 'claude-session', ts: start + 2 * HOUR, resetAt: start + 5 * HOUR, message: '' }];
@@ -141,8 +141,20 @@ test('budget priority: manual, then learned limit, then plan estimate', () => {
     assert.equal(learned.sessionExact, true);
     assert.ok(learned.activeLimit);
 
-    const manual = buildClaudeView({ records, events }, { ...base, sessionBudgetUsd: 75 }, now);
-    assert.equal(manual.sessionBudget.source, 'manual');
+    // A hand-set budget with no timestamp (for example from an older version) does not override a real limit.
+    const stale = buildClaudeView({ records, events }, { ...base, sessionBudgetUsd: 20 }, now);
+    assert.equal(stale.sessionBudget.source, 'limit-event');
+    assert.equal(stale.sessionBudget.value, 40);
+    assert.equal(stale.sessionBudget.ignoredManual, 20);
+
+    // A budget set with the calibrate command after the limit wins.
+    const newer = buildClaudeView({ records, events }, { ...base, sessionBudgetUsd: 75, sessionBudgetSetAt: start + 2.5 * HOUR }, now);
+    assert.equal(newer.sessionBudget.source, 'manual');
+    assert.equal(newer.sessionBudget.value, 75);
+
+    // Without any limit event, a hand-set budget beats the plan estimate.
+    const manualOnly = buildClaudeView({ records, events: [] }, { ...base, sessionBudgetUsd: 75 }, now);
+    assert.equal(manualOnly.sessionBudget.source, 'manual');
 
     const estimate = buildClaudeView({ records, events: [] }, base, now);
     assert.equal(estimate.sessionBudget.source, 'plan-estimate');
