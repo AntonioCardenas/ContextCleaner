@@ -1,0 +1,40 @@
+name: Bug report
+description: Something did not work as expected
+labels: [bug]
+body:
+  - type: dropdown
+    id: editor
+    attributes:
+      label: Editor
+      options: [VS Code, VS Code Insiders, Cursor, Windsurf, Antigravity, VSCodium, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [macOS, Windows, Linux]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Context Cleaner version
+      placeholder: "1.3.0"
+  - type: dropdown
+    id: feature
+    attributes:
+      label: Feature
+      options: [Clean Current IDE, Deep Clean, Clear Workspace Context, AI Usage, MCP Inspector, Session Manager, Browser Recordings, Other]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Output log
+      description: Paste the relevant lines from the "Context Cleaner" output channel (View > Output). Remove anything private.
+      render: text

@@ -1,337 +1,196 @@
-import * as vscode from 'vscode';
-import * as fs from 'fs';
 import * as path from 'path';
-import { getPaths, log, isWin, isMac, homeDir, getEditorPaths, outputChannel, getCurrentIde } from './utils';
+import * as vscode from 'vscode';
+import { formatBytes } from './core/env';
+import { Entry, listRemovableEntries, removeEntries } from './core/fsops';
+import { findInstalledIdes, isDir } from './core/ides';
+import { SafetyGuard } from './core/safety';
+import { buildTargets, cleanerAllowedBases, ScannedTarget, scanTargets, Scope } from './core/targets';
+import { recordClean } from './growth';
+import { BACK_LABEL, getCurrentIde, getHostEnv, log, outputChannel, shortPath } from './utils';
 
-async function clearJunk(targetPath: string, description: string, dryRun: boolean, exclude: string[] = []): Promise<void> {
-    if (!fs.existsSync(targetPath)) {
-        log(`Skip: ${description} (Not Found: ${targetPath})`);
-        return;
-    }
-
-    try {
-        let files = await fs.promises.readdir(targetPath);
-        if (exclude.length > 0) {
-            const originalCount = files.length;
-            files = files.filter(f => !exclude.includes(f));
-            if (files.length < originalCount && dryRun) {
-                log(`[Filter] Excluded ${originalCount - files.length} protected items from ${description}`);
-            }
-        }
-
-        if (files.length === 0) {
-            if (dryRun && exclude.length > 0) {
-                 log(`[DRY RUN] ${description} - No cleanable items found (Protected: ${exclude.join(', ')})`);
-            } else {
-                 log(`Empty: ${description}`);
-            }
-            return;
-        }
-
-        let size = 0;
-        for (const file of files) {
-            try {
-                const stats = await fs.promises.stat(path.join(targetPath, file));
-                size += stats.size;
-            } catch (e) {
-                // Ignore stat errors (perm issues)
-            }
-        }
-
-        const sizeMB = (size / (1024 * 1024)).toFixed(2);
-        const msg = `${description} (${targetPath}) - Found ${files.length} items (${sizeMB} MB)`;
-
-        if (dryRun) {
-            log(`[DRY RUN] ${msg}`);
-            return;
-        }
-
-        // Safety Guard
-        if (dryRun) {
-            log(`[CRITICAL ERROR] Dry Run flag is true but reached deletion block. Aborting ${description}.`);
-            return;
-        }
-
-        const confirmLog = `[DELETING] ${msg}`;
-        log(confirmLog);
-
-        let deletedCount = 0;
-        for (const file of files) {
-            try {
-                await fs.promises.rm(path.join(targetPath, file), { recursive: true, force: true });
-                deletedCount++;
-            } catch (e) {
-                // Ignore locks
-            }
-        }
-        log(`[OK] Cleaned: ${description}. Removed ${deletedCount} items.`);
-
-    } catch (err: any) {
-        log(`[ERROR] Accessing ${description}: ${err.message}`);
-    }
+interface TargetPick extends vscode.QuickPickItem {
+    scanned?: ScannedTarget;
 }
 
-export async function invokeCleaner(dryRun: boolean, scope: 'current' | 'all' = 'all') {
-    const currentIde = getCurrentIde().toLowerCase();
-    
-    // Determine target name for UI
-    let scopeName = "All Tools";
-    if (scope === 'current') {
-        if (currentIde.includes("cursor")) { scopeName = "Cursor"; }
-        else if (currentIde.includes("antigravity")) { scopeName = "Antigravity"; } // Unlikely to run extensions
-        else if (currentIde.includes("vscode") || currentIde.includes("code")) { scopeName = "VS Code"; }
-        else { scopeName = currentIde; }
-    }
+const RISK_TEXT: Record<string, string> = {
+    low: 'Recreated automatically',
+    medium: 'Recreated automatically, with a one-time slowdown',
+    high: 'Downloads again when next needed',
+};
 
-    log(`Starting System Clean... DryRun: ${dryRun}, Scope: ${scope} (${scopeName})`);
-    const paths = getPaths();
-    outputChannel.show();
+/** Scan, let the user choose, confirm, then delete. Replaces the old Dry Run / Clean split. */
+export async function runCleaner(context: vscode.ExtensionContext, scope: Scope): Promise<void> {
+    const env = getHostEnv();
+    const current = getCurrentIde(context);
+    const tempMinAgeDays = Math.max(1, vscode.workspace.getConfiguration('contextcleaner.clean').get<number>('tempFileMinAgeDays', 2));
+    const targets = buildTargets({ env, scope, current, tempMinAgeDays });
+    const guard = new SafetyGuard(env, { allowedBases: cleanerAllowedBases(env, current) });
+    const scopeName = scope === 'current' ? current.name : 'all IDEs and tools';
 
-    await vscode.window.withProgress({
+    log(`Scanning ${scopeName}...`);
+    const scanned = await vscode.window.withProgress({
         location: vscode.ProgressLocation.Notification,
-        title: `Context Cleaner: ${dryRun ? 'Previewing Cleanup' : 'Cleaning'} ${scopeName}`,
-        cancellable: false
-    }, async (progress: vscode.Progress<{ message?: string }>) => {
-        
-        // 1. System Temp (Only mostly relevant if 'all' or specific request, but harmless to do always usually. 
-        // We will skip strict system temp if scoped to just "Current IDE" to be precise, 
-        // UNLESS it's VSCode which uses Temp heavily. Let's keep it safe and optional?)
-        // User requested "just clean that ide". So let's skip general OS temp if scope is current.
-        
-        if (scope === 'all') {
-            progress.report({ message: "Cleaning System Temp..." });
-            await clearJunk(paths.temp, "Temp Files", dryRun);
-            if (paths.winTemp) { await clearJunk(paths.winTemp, "OS Temp", dryRun); }
-            if (paths.prefetch) { await clearJunk(paths.prefetch, "Prefetch", dryRun); }
-        }
+        title: `Context Cleaner: scanning ${scopeName}`,
+        cancellable: false,
+    }, progress => scanTargets(targets, guard, t => progress.report({ message: `${t.group}: ${t.label}` })));
 
-        progress.report({ message: "Cleaning User System Directories..." });
-        const userPaths = [
-            // AI / Copilot Specifics
-            { 
-                path: path.join(homeDir, '.copilot'), 
-                name: "GitHub Copilot CLI Config (~/.copilot)",
-                tags: ['vscode', 'cursor', 'copilot'] // Relevant for
-            },
-            { 
-                path: path.join(homeDir, '.cache', 'github-copilot'), 
-                name: "GitHub Copilot Cache", 
-                tags: ['vscode', 'cursor', 'copilot']
-            },
-            { 
-                path: path.join(homeDir, '.cache', 'huggingface'), 
-                name: "HuggingFace Cache",
-                tags: ['all'] 
-            },
-            { 
-                path: path.join(homeDir, '.cache', 'torch'), 
-                name: "PyTorch Cache",
-                tags: ['all']
-            },
-            
-            // App Specific Globals
-            { 
-                 path: path.join(homeDir, '.cursor'), 
-                name: "Cursor Dotfile (~/.cursor)",
-                exclude: ["extensions"],
-                tags: ['cursor']
-            },
-            { 
-                path: path.join(homeDir, '.antigravity'), 
-                name: "Antigravity Global (~/.antigravity)",
-                exclude: ["knowledge", "mcp_config.json", "mcp.json", "user_settings.json", "user_settings", "installation_id", "extensions"],
-                tags: ['antigravity', 'gemini']
-            },
-            { 
-                path: path.join(homeDir, '.gemini'), 
-                name: "Gemini Global (~/.gemini)",
-                tags: ['antigravity', 'gemini']
-            }
-        ];
+    for (const s of scanned) {
+        log(`[SCAN] ${s.target.group} / ${s.target.label}: ${formatBytes(s.size)} in ${s.entries.length} items`);
+        for (const dir of s.target.dirs.filter(isDir)) { log(`       ${shortPath(dir)}`); }
+    }
 
-        for (const p of userPaths) {
-            // Check relevance
-            let isRelevant = true;
-            if (scope === 'current') {
-                isRelevant = false;
-                // If the path tags match the current IDE
-                if (currentIde.includes("cursor") && p.tags.includes('cursor')) { isRelevant = true; }
-                else if ((currentIde.includes("code") || currentIde.includes("vscode")) && p.tags.includes('vscode')) { isRelevant = true; }
-                // Antigravity check (unlikely inside extension but logical)
-                else if (currentIde.includes("antigravity")) { 
-                    if (p.tags.includes('antigravity') || p.tags.includes('gemini')) { isRelevant = true; }
-                }
-            }
-
-            if (isRelevant) {
-                // @ts-ignore
-                await clearJunk(p.path, p.name, dryRun, p.exclude);
-            }
-        }
-
-        progress.report({ message: "Cleaning Application Traces..." });
-        
-        // Dynamic Editor Detection
-        const editors = getEditorPaths();
-        for (const ed of editors) {
-            // Filter by Scope
-            if (scope === 'current') {
-                const edName = ed.name.toLowerCase();
-                // Match exact IDE names
-                if (currentIde.includes("cursor") && edName !== 'cursor') { continue; }
-                if (currentIde.includes("windsurf") && edName !== 'windsurf') { continue; }
-                // VS Code matches 'vscode', 'code', 'visual studio code'
-                if ((currentIde.includes("code") || currentIde.includes("vscode")) && !edName.includes("vscode") && !edName.includes("code") && !edName.includes("vscodium")) {
-                    continue;
-                }
-            }
-
-            progress.report({ message: `Checking ${ed.name}...` });
-            
-            // 1. Cache
-            if (ed.cachePath) {
-                await clearJunk(ed.cachePath, `${ed.name} Cache`, dryRun);
-            }
-        }
-
-        // Legacy Antigravity specific cleaning (Manual overrides)
-        // If we are "Current" and it's NOT Antigravity/Gemini (unlikely to be identified as such via extension), skip.
-        // Actually, if the user considers "Antigravity stuff" to be cleaned via VS Code extension, maybe we should ask?
-        // But the prompt says "if antigravity clean just gemini antigravity stuff".
-        // Use best effort logic.
-        const shouldCleanAntigravity = scope === 'all' || currentIde.includes('antigravity');
-        const shouldCleanJetBrains = scope === 'all'; // JetBrains never runs this extension directly.
-
-        const tracePaths: { path: string, desc: string }[] = [];
-        
-        if (shouldCleanAntigravity) {
-            if (isWin) {
-                tracePaths.push({ path: path.join(paths.local, 'Antigravity'), desc: "Antigravity Trace" });
-                tracePaths.push({ path: path.join(paths.roaming, 'Antigravity'), desc: "Antigravity Roaming" });
-            } else if (isMac) {
-                tracePaths.push({ path: path.join(homeDir, 'Library/Preferences/Antigravity'), desc: "Antigravity Prefs" });
-                tracePaths.push({ path: path.join(homeDir, '.config/Antigravity'), desc: "Antigravity Config" });
-            } else {
-                tracePaths.push({ path: path.join(homeDir, '.config/Antigravity'), desc: "Antigravity Config" });
-            }
-        }
-
-        if (shouldCleanJetBrains) {
-             if (isWin) {
-                tracePaths.push({ path: path.join(paths.local, 'JetBrains'), desc: "JetBrains Trace" });
-            } else if (isMac) {
-                tracePaths.push({ path: path.join(homeDir, 'Library/Caches/JetBrains'), desc: "JetBrains Cache" });
-            } else {
-                 tracePaths.push({ path: path.join(homeDir, '.cache/JetBrains'), desc: "JetBrains Cache" });
-            }
-        }
-
-        for (const target of tracePaths) {
-            await clearJunk(target.path, target.desc, dryRun);
-        }
-        
-        log("Cleaning Completed.");
-        vscode.window.showInformationMessage(`Context Cleaner: ${dryRun ? "Dry Run" : "Cleaning"} (${scopeName}) Completed.`);
-    });
-}
-
-export async function invokeClearContext(context: vscode.ExtensionContext) {
-    // Explanation Modal
-    const explanation = "Context Cleaning Options:\n\n" +
-        "1. Current Workspace: Removes all extension data (including AI memory, edit history) for the currently open project.\n" +
-        "2. All Workspaces: Wipes storage for ALL projects ever opened. This is a factory reset for extension data.\n\n" +
-        "This does NOT delete your actual code files, only the IDE's metadata and cache.";
-    
-    const choice = await vscode.window.showQuickPick(
-        [
-            { label: "Clean Current Workspace Context", description: "Reset AI/Extension Memory for this project", detail: "Target: Active Workspace ID" },
-            { label: "Clean All Workspaces (Factory Reset)", description: "Wipe ALL extension storage for every project", detail: "Target: workspaceStorage Root" },
-            { label: "$(arrow-left) Back", description: "Return to Main Menu" }
-        ],
-        { 
-            placeHolder: "Select Context Cleaning Scope",
-            ignoreFocusOut: true
-        }
-    );
-
-    if (!choice) {return;}
-    if (choice.label === "$(arrow-left) Back") {
-        vscode.commands.executeCommand("contextcleaner.mainMenu");
+    if (scanned.length === 0) {
+        vscode.window.showInformationMessage(`Context Cleaner: nothing to clean for ${scopeName}. The caches are already empty.`);
         return;
     }
 
-    // Confirm Action
-    const confirm = await vscode.window.showWarningMessage(
-        `Are you sure you want to ${choice.label}? This cannot be undone.`,
-        { modal: true, detail: explanation },
-        "Yes, Clean It"
-    );
-
-    if (confirm !== "Yes, Clean It") {return;}
-
-    outputChannel.show();
-    log(`Starting Context Clean: ${choice.label}`);
-
-    // Determine Paths
-    const editors = getEditorPaths();
-    
-    // We try to determine the current workspace storage path based on THIS extension's storageUri.
-    // context.storageUri = .../User/workspaceStorage/<workspace_id>/<this_extension_id>
-    // So parent dir is the Workspace Root. Grandparent is workspaceStorage root.
-    
-    // Note: context.storageUri can be undefined if no workspace is open.
-    const currentStorageUri = context.storageUri;
-    
-    // Helper to clean a specific folder
-    const cleanFn = async (target: string, name: string) => {
-        if (target && fs.existsSync(target)) {
-            await clearJunk(target, name, false);
-        } else {
-            log(`Skip: ${name} (Path not found)`);
+    const items: TargetPick[] = [];
+    let lastGroup = '';
+    for (const s of scanned) {
+        if (s.target.group !== lastGroup) {
+            items.push({ label: s.target.group, kind: vscode.QuickPickItemKind.Separator });
+            lastGroup = s.target.group;
         }
-    };
-
-    if (choice.label.startsWith("Clean Current")) {
-        if (!currentStorageUri) {
-            vscode.window.showErrorMessage("No active workspace found. Cannot clean 'Current Workspace'.");
-            return;
-        }
-        
-        // Target: .../User/workspaceStorage/<workspace_id>
-        const currentWorkspaceRoot = path.dirname(currentStorageUri.fsPath);
-        log(`Targeting Current Workspace: ${currentWorkspaceRoot}`);
-        
-        // Safety check to ensure we are actually in a workspaceStorage folder
-        if (path.basename(path.dirname(currentWorkspaceRoot)) === 'workspaceStorage') {
-             await cleanFn(currentWorkspaceRoot, "Current Workspace Storage");
-             
-             // Also clean .gemini/antigravity/brain/ from the workspace root
-             const workspaceFolders = vscode.workspace.workspaceFolders;
-             if (workspaceFolders && workspaceFolders.length > 0) {
-                 const workspaceRoot = workspaceFolders[0].uri.fsPath;
-                 const antigravityBrainPath = path.join(workspaceRoot, '.gemini', 'antigravity', 'brain');
-                 await cleanFn(antigravityBrainPath, "Antigravity Brain Data");
-             }
-             
-             vscode.window.showInformationMessage("Current Workspace Context Cleared. Reload Window to take effect.", "Reload").then((r: string | undefined) => {
-                 if (r === "Reload") {vscode.commands.executeCommand("workbench.action.reloadWindow");}
-             });
-        } else {
-            log(`[ERROR] Unsafe path detected: ${currentWorkspaceRoot}`);
-            vscode.window.showErrorMessage("Could not safely determine workspace path.");
-        }
-
-    } else {
-        // Clean All Workspaces
-        // We iterate over all detected editors (VS Code, Cursor, etc) and clean their workspaceStorage roots.
-        
-        for (const ed of editors) {
-            if (ed.workspaceStorage) {
-                log(`Cleaning All Storage for ${ed.name}: ${ed.workspaceStorage}`);
-                await cleanFn(ed.workspaceStorage, `${ed.name} Global Context`);
-            }
-        }
-        vscode.window.showInformationMessage("All Workspace Contexts Cleared.");
+        items.push({
+            label: s.target.label,
+            description: formatBytes(s.size),
+            detail: [RISK_TEXT[s.target.risk], s.target.note].filter(Boolean).join('. '),
+            picked: s.target.defaultChecked,
+            scanned: s,
+        });
     }
+    const total = scanned.reduce((a, s) => a + s.size, 0);
+    const picked = await vscode.window.showQuickPick(items, {
+        canPickMany: true,
+        title: `Context Cleaner: ${formatBytes(total)} found in ${scopeName}`,
+        placeHolder: 'Checked items will be deleted. Settings, extensions, chat history and credentials are never touched.',
+        ignoreFocusOut: true,
+        matchOnDetail: true,
+    });
+    if (!picked || picked.length === 0) { return; }
+
+    const chosen = picked.map(p => p.scanned!).filter(Boolean);
+    const chosenSize = chosen.reduce((a, s) => a + s.size, 0);
+    const restartNote = scope === 'current' || chosen.some(s => s.target.group === current.name)
+        ? `\n\nRestart ${current.name} afterwards so it rebuilds its caches cleanly.` : '';
+    const confirm = await vscode.window.showWarningMessage(
+        `Delete ${formatBytes(chosenSize)} from ${chosen.length} ${chosen.length === 1 ? 'location' : 'locations'}?`,
+        { modal: true, detail: `${chosen.map(s => `${s.target.group}: ${s.target.label} (${formatBytes(s.size)})`).join('\n')}${restartNote}` },
+        'Delete',
+    );
+    if (confirm !== 'Delete') { return; }
+
+    const result = await vscode.window.withProgress({
+        location: vscode.ProgressLocation.Notification,
+        title: 'Context Cleaner: cleaning',
+        cancellable: false,
+    }, async progress => {
+        let freed = 0;
+        let removed = 0;
+        let failed = 0;
+        for (const s of chosen) {
+            progress.report({ message: `${s.target.group}: ${s.target.label}` });
+            const r = await removeEntries(s.entries, guard, log);
+            freed += r.freedBytes;
+            removed += r.removed;
+            failed += r.failed.length;
+            log(`[CLEANED] ${s.target.group} / ${s.target.label}: freed ${formatBytes(r.freedBytes)}, ${r.removed} removed, ${r.failed.length} skipped`);
+        }
+        return { freed, removed, failed };
+    });
+
+    log(`Done. Freed ${formatBytes(result.freed)}. ${result.failed} items skipped.`);
+    const skipped = result.failed > 0 ? ` ${result.failed} items were in use and were skipped.` : '';
+    const action = await vscode.window.showInformationMessage(`Context Cleaner: freed ${formatBytes(result.freed)}.${skipped}`, 'Show Log');
+    if (action === 'Show Log') { outputChannel.show(); }
+    await recordClean(context, result.freed);
 }
 
+/** Resets workspace storage (extension state, chat sessions, AI memory) for one or all workspaces. */
+export async function runClearContext(context: vscode.ExtensionContext): Promise<void> {
+    const choice = await vscode.window.showQuickPick([
+        { label: 'Current workspace', description: 'Reset extension and AI state for this project', key: 'current' as const },
+        { label: 'All workspaces', description: 'Reset extension and AI state for every project, in every installed editor', key: 'all' as const },
+        { label: BACK_LABEL, description: 'Return to the main menu', key: 'back' as const },
+    ], { placeHolder: 'Clear workspace context (your code is never touched)', ignoreFocusOut: true });
+    if (!choice) { return; }
+    if (choice.key === 'back') {
+        await vscode.commands.executeCommand('contextcleaner.mainMenu');
+        return;
+    }
+
+    const env = getHostEnv();
+    const groups: { label: string; storageDir: string; entries: Entry[] }[] = [];
+
+    if (choice.key === 'current') {
+        if (!context.storageUri) {
+            vscode.window.showErrorMessage('Open a folder or workspace first. There is no workspace context to clear.');
+            return;
+        }
+        const workspaceDir = path.dirname(context.storageUri.fsPath);
+        if (path.basename(path.dirname(workspaceDir)) !== 'workspaceStorage') {
+            log(`[ERROR] Unexpected workspace storage path: ${workspaceDir}`);
+            vscode.window.showErrorMessage('Could not safely locate this workspace\'s storage folder.');
+            return;
+        }
+        const guard = new SafetyGuard(env, { allowedBases: [workspaceDir] });
+        groups.push({ label: 'This workspace', storageDir: workspaceDir, entries: await listRemovableEntries(workspaceDir, guard) });
+    } else {
+        const current = getCurrentIde(context);
+        const dataDirs = new Map<string, string>();
+        for (const i of findInstalledIdes(env)) { dataDirs.set(i.userDataDir, i.def.name); }
+        if (current.userDataDir) { dataDirs.set(current.userDataDir, current.name); }
+        for (const [dir, name] of dataDirs) {
+            const storageDir = path.join(dir, 'User', 'workspaceStorage');
+            if (!isDir(storageDir)) { continue; }
+            const guard = new SafetyGuard(env, { allowedBases: [storageDir] });
+            const entries = await listRemovableEntries(storageDir, guard);
+            if (entries.length) { groups.push({ label: name, storageDir, entries }); }
+        }
+    }
+
+    const nonEmpty = groups.filter(g => g.entries.length > 0);
+    if (nonEmpty.length === 0) {
+        vscode.window.showInformationMessage('Context Cleaner: there is no workspace context to clear.');
+        return;
+    }
+
+    let selected = nonEmpty;
+    if (choice.key === 'all') {
+        const picks = await vscode.window.showQuickPick(nonEmpty.map(g => ({
+            label: g.label,
+            description: `${formatBytes(g.entries.reduce((a, e) => a + e.size, 0))} in ${g.entries.length} workspaces`,
+            detail: shortPath(g.storageDir),
+            picked: true,
+            group: g,
+        })), { canPickMany: true, placeHolder: 'Choose which editors to reset', ignoreFocusOut: true });
+        if (!picks || picks.length === 0) { return; }
+        selected = picks.map(p => p.group);
+    }
+
+    const size = selected.reduce((a, g) => a + g.entries.reduce((b, e) => b + e.size, 0), 0);
+    const confirm = await vscode.window.showWarningMessage(
+        `Clear ${formatBytes(size)} of workspace context?`,
+        {
+            modal: true,
+            detail: 'This removes saved editor state for the selected workspaces: open tabs, extension data, AI chat sessions and agent memory. '
+                + 'Your code and global settings are not touched. This cannot be undone.',
+        },
+        'Clear Context',
+    );
+    if (confirm !== 'Clear Context') { return; }
+
+    let freed = 0;
+    for (const g of selected) {
+        const guard = new SafetyGuard(env, { allowedBases: [g.storageDir] });
+        const r = await removeEntries(g.entries, guard, log);
+        freed += r.freedBytes;
+        log(`[CONTEXT] ${g.label}: freed ${formatBytes(r.freedBytes)}, ${r.failed.length} skipped`);
+    }
+    await recordClean(context, freed);
+    const reload = await vscode.window.showInformationMessage(
+        `Context Cleaner: workspace context cleared (${formatBytes(freed)}). Reload the window to start fresh.`,
+        'Reload Window',
+    );
+    if (reload === 'Reload Window') { await vscode.commands.executeCommand('workbench.action.reloadWindow'); }
+}

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
-import { getPaths, log, isWin, isMac, homeDir } from './utils';
+import { BACK_LABEL, getPaths, log, isWin, isMac, homeDir } from './utils';
 
 // Helper types
 interface BrowserProfile {
@@ -17,6 +17,8 @@ interface BackupMeta {
     Email: string;
     Date: string;
     Mode: string;
+    /** Folder the backup restores into. Older backups lack it and fall back to the browser profile path. */
+    RestoreTarget?: string;
 }
 
 function getBrowsers(): { [key: string]: string } {
@@ -89,13 +91,14 @@ export async function invokeSessionManager(context: vscode.ExtensionContext) {
             { label: "Backup Antigravity App", description: "Save Antigravity/Gemini Desktop data" },
             { label: "Backup JetBrains IDE", description: "Save IntelliJ/WebStorm configs" },
             { label: "Restore Profile/App", description: "Restore from saved backups" },
-            { label: "$(arrow-left) Back", description: "Return to Main Menu" }
+            { label: "Open Backups Folder", description: "Show where backups are stored" },
+            { label: BACK_LABEL, description: "Return to Main Menu" }
         ],
         { placeHolder: "Select Session Manager Action" }
     );
 
     if (!action) {return;}
-    if (action.label === "$(arrow-left) Back") {
+    if (action.label === BACK_LABEL) {
         vscode.commands.executeCommand("contextcleaner.mainMenu");
         return;
     }
@@ -108,6 +111,8 @@ export async function invokeSessionManager(context: vscode.ExtensionContext) {
         await backupJetBrainsIDE(context);
     } else if (action.label === "Restore Profile/App") {
         await restoreSession(context);
+    } else if (action.label === "Open Backups Folder") {
+        await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(await getSessionDataPath(context)));
     }
 }
 
@@ -145,13 +150,13 @@ async function backupBrowserProfile(context: vscode.ExtensionContext) {
                 detail: p.path,
                 profile: p
             })),
-            { label: "$(arrow-left) Back", description: "Return to Session Manager", detail: "", profile: null as any }
+            { label: BACK_LABEL, description: "Return to Session Manager", detail: "", profile: null as any }
         ],
         { placeHolder: "Select Profile to Backup" }
     );
 
     if (!selectedProfile) {return;}
-    if (selectedProfile.label === "$(arrow-left) Back") {
+    if (selectedProfile.label === BACK_LABEL) {
         await invokeSessionManager(context);
         return;
     }
@@ -207,7 +212,8 @@ async function backupBrowserProfile(context: vscode.ExtensionContext) {
                 ProfileName: p.name,
                 Email: p.email,
                 Date: timestamp,
-                Mode: tag
+                Mode: tag,
+                RestoreTarget: p.path
             };
             await fs.promises.writeFile(path.join(dest, "meta.json"), JSON.stringify(meta, null, 2));
             
@@ -256,7 +262,8 @@ async function backupAntigravityApp(context: vscode.ExtensionContext) {
                 ProfileName: "Roaming",
                 Email: "Desktop App",
                 Date: timestamp,
-                Mode: "Full"
+                Mode: "Full",
+                RestoreTarget: agPath
             };
             await fs.promises.writeFile(path.join(dest, "meta.json"), JSON.stringify(meta, null, 2));
 
@@ -303,7 +310,7 @@ async function backupJetBrainsIDE(context: vscode.ExtensionContext) {
             description: c.description,
             path: c.path
         })),
-        { label: "$(arrow-left) Back", description: "Return to Session Manager" }
+        { label: BACK_LABEL, description: "Return to Session Manager" }
     ];
 
     const selectedIDE = await vscode.window.showQuickPick(pickItems, {
@@ -311,7 +318,7 @@ async function backupJetBrainsIDE(context: vscode.ExtensionContext) {
     });
 
     if (!selectedIDE) {return;}
-    if (selectedIDE.label === "$(arrow-left) Back") {
+    if (selectedIDE.label === BACK_LABEL) {
         await invokeSessionManager(context);
         return;
     }
@@ -340,7 +347,8 @@ async function backupJetBrainsIDE(context: vscode.ExtensionContext) {
                 ProfileName: selectedIDE.label,
                 Email: "IDE Config",
                 Date: timestamp,
-                Mode: "Full"
+                Mode: "Full",
+                RestoreTarget: selectedIDE.path
             };
             await fs.promises.writeFile(path.join(dest, "meta.json"), JSON.stringify(meta, null, 2));
 
@@ -398,13 +406,13 @@ async function restoreSession(context: vscode.ExtensionContext) {
                 detail: `Mode: ${b.meta.Mode}`,
                 backup: b
             })),
-            { label: "$(arrow-left) Back", description: "Return to Session Manager", detail: "", backup: null as any }
+            { label: BACK_LABEL, description: "Return to Session Manager", detail: "", backup: null as any }
         ],
         { placeHolder: "Select Backup to Restore" }
     );
 
     if (!selectedBackup) {return;}
-    if (selectedBackup.label === "$(arrow-left) Back") {
+    if (selectedBackup.label === BACK_LABEL) {
         await invokeSessionManager(context);
         return;
     }
@@ -412,7 +420,9 @@ async function restoreSession(context: vscode.ExtensionContext) {
     const b = selectedBackup.backup;
     let destPath = "";
 
-    if (b.meta.Browser === "Antigravity Desktop") {
+    if (b.meta.RestoreTarget) {
+        destPath = b.meta.RestoreTarget;
+    } else if (b.meta.Browser === "Antigravity Desktop") {
          const paths = getPaths();
          destPath = isWin ? path.join(paths.roaming, 'Antigravity') : path.join(paths.local, 'Antigravity');
     } else {
@@ -426,11 +436,15 @@ async function restoreSession(context: vscode.ExtensionContext) {
     }
 
     const confirm = await vscode.window.showWarningMessage(
-        `Restoring will OVERWRITE data in: ${destPath}. Are you sure?`,
-        "Yes", "No"
+        `Restore this backup into ${destPath}?`,
+        {
+            modal: true,
+            detail: `Close ${b.meta.Browser} completely before continuing. Files in the target folder with the same names are overwritten.`
+        },
+        "Restore"
     );
 
-    if (confirm !== "Yes") {return;}
+    if (confirm !== "Restore") {return;}
 
     await vscode.window.withProgress({
         location: vscode.ProgressLocation.Notification,
@@ -438,11 +452,11 @@ async function restoreSession(context: vscode.ExtensionContext) {
         cancellable: false
     }, async () => {
         try {
-            // Note: We cannot easily "kill" processes from VS Code extension cross-platform reliably without native modules or heavy shell commands.
-            // We will warn the user to close browsers.
-            vscode.window.showInformationMessage("Ensure the target browser/app is CLOSED before restoring.");
-            
-            await fs.promises.cp(b.path, destPath, { recursive: true, force: true });
+            await fs.promises.cp(b.path, destPath, {
+                recursive: true,
+                force: true,
+                filter: (src: string) => path.basename(src) !== 'meta.json'
+            });
             
             log(`Restore Successful to ${destPath}`);
             vscode.window.showInformationMessage("Restore Successful!");

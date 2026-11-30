@@ -11,7 +11,8 @@ export function activateStatusBar(context: vscode.ExtensionContext) {
     mainMenuWrapper = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
     mainMenuWrapper.command = "contextcleaner.mainMenu";
     mainMenuWrapper.text = "$(trash) Cleaner";
-    mainMenuWrapper.tooltip = "Context Cleaner Main Menu";
+    mainMenuWrapper.name = "Context Cleaner";
+    mainMenuWrapper.tooltip = "Context Cleaner: main menu (Ctrl+Alt+C / Cmd+Alt+C)";
 
     cleanCurrentWrapper = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 99);
     cleanCurrentWrapper.command = "contextcleaner.cleanCurrent";
@@ -25,7 +26,7 @@ export function activateStatusBar(context: vscode.ExtensionContext) {
 
     browserRecordingsWrapper = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 97);
     browserRecordingsWrapper.command = "contextcleaner.browserRecordings";
-    browserRecordingsWrapper.text = "$(globe) Recordings";
+    browserRecordingsWrapper.text = "$(device-camera-video) Recordings";
     browserRecordingsWrapper.tooltip = "Context Cleaner: Browser Recordings";
 
     sessionManagerWrapper = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 96);
