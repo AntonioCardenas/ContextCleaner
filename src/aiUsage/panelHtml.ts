@@ -1,5 +1,9 @@
 // HTML for the AI Usage webview. Pure function so it can be rendered outside
 // VS Code (tests, screenshots). No external resources, no emojis.
+//
+// Mobile first: the base styles target a narrow column (a sidebar or a split
+// editor, around 280-360px). Container queries add columns and tables as the
+// panel gets wider, so the layout follows the panel's own width, not the window's.
 import { Budget, Metric, percent, Totals, totalTokens } from './aggregate';
 import { ProviderView, UsageView } from './model';
 
@@ -35,119 +39,197 @@ export function fmtDuration(ms: number): string {
     return `${m}m`;
 }
 
-function fmtWhen(ts: number): string {
-    return new Date(ts).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-}
-
 function fmtTime(ts: number): string {
     return new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
+function fmtDayTime(ts: number): string {
+    return new Date(ts).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+}
+
+function fmtDate(ts: number): string {
+    return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 export function fmtValue(v: number, metric: Metric): string {
     return metric === 'cost' ? fmtUsd(v) : `${fmtTokens(v)} tokens`;
 }
 
+/** Short value for tight spaces: "$3.20" or "1.2M". */
+function fmtShort(v: number, metric: Metric): string {
+    return metric === 'cost' ? fmtUsd(v) : fmtTokens(v);
+}
+
 export function budgetBadge(b: Budget | undefined): string {
     switch (b?.source) {
-        case 'limit-event': return `learned from your limit on ${new Date(b.learnedAt!).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
-        case 'manual': return 'your budget';
-        case 'plan-estimate': return 'plan estimate';
+        case 'limit-event': return `Learned from your limit, ${fmtDate(b.learnedAt!)}`;
+        case 'manual': return 'Your budget';
+        case 'plan-estimate': return 'Plan estimate';
         default: return '';
     }
 }
 
-function meter(title: string, value: number, metric: Metric, budget: Budget | undefined, windowText: string, emptyText?: string): string {
-    const pct = percent(value, budget?.value);
-    const level = pct === undefined ? '' : pct >= 95 ? 'crit' : pct >= 80 ? 'warn' : '';
-    const width = pct === undefined ? 0 : Math.min(100, pct);
-    const badgeText = budgetBadge(budget);
-    const badge = badgeText ? `<span class="badge ${budget?.source === 'plan-estimate' ? 'weak' : ''}">${esc(badgeText)}</span>` : '';
-    const main = emptyText
-        ? `<div class="big muted">${esc(emptyText)}</div>`
-        : `<div class="big">${pct === undefined ? fmtValue(value, metric) : `${pct}%`}</div>`;
-    const sub = emptyText ? '' : pct === undefined
-        ? `<div class="muted">${metric === 'cost' ? 'API-equivalent cost' : 'Input plus output tokens'}${metric === 'tokens' ? '. A percentage appears after the first time this quota is reached.' : ''}</div>`
-        : `<div class="muted">${fmtValue(value, metric)} of ${fmtValue(budget!.value!, metric)}</div>`;
+function level(pct: number | undefined): '' | 'warn' | 'crit' {
+    if (pct === undefined) { return ''; }
+    return pct >= 95 ? 'crit' : pct >= 80 ? 'warn' : '';
+}
+
+interface MeterInput {
+    title: string;
+    value: number;
+    metric: Metric;
+    budget?: Budget;
+    resetText: string;
+    exact?: boolean;
+    empty?: string;
+}
+
+function meter(m: MeterInput): string {
+    const pct = percent(m.value, m.budget?.value);
+    const lvl = level(pct);
+    const badge = budgetBadge(m.budget);
+    const big = m.empty
+        ? `<p class="big muted">${esc(m.empty)}</p>`
+        : `<p class="big ${lvl}">${pct === undefined ? esc(fmtShort(m.value, m.metric)) : `${pct}<span class="unit">%</span>`}</p>`;
+    const bar = pct === undefined || m.empty ? '' : `
+      <div class="bar" role="progressbar" aria-label="${esc(m.title)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(pct, 100)}">
+        <span class="fill ${lvl}" style="width:${Math.min(100, pct)}%"></span>
+      </div>`;
+    let detail = '';
+    if (!m.empty) {
+        detail = pct === undefined
+            ? `<p class="line">${m.metric === 'cost' ? 'API-equivalent cost' : 'Input plus output tokens'}</p>`
+            : `<p class="line"><b>${esc(fmtShort(m.value, m.metric))}</b> of ${esc(fmtShort(m.budget!.value!, m.metric))}${m.metric === 'tokens' ? ' tokens' : ''}</p>`;
+    }
+    const hint = !m.empty && pct === undefined && m.metric === 'tokens'
+        ? '<p class="note">A percentage appears after the first time this quota is reached.</p>' : '';
+    const ignored = m.budget?.ignoredManual
+        ? `<p class="note">Your budget setting of ${esc(fmtValue(m.budget.ignoredManual, m.metric))} is older than this limit, so it is not used.</p>` : '';
     return `
-    <section class="card">
-      <div class="card-head"><h3>${esc(title)}</h3>${badge}</div>
-      ${main}
-      ${pct === undefined ? '' : `<div class="bar"><div class="fill ${level}" style="width:${width}%"></div></div>`}
-      ${sub}
-      <div class="muted small">${esc(windowText)}</div>
-      ${budget?.ignoredManual ? `<div class="muted small">Your budget setting of ${fmtValue(budget.ignoredManual, metric)} is older than this limit, so it is not used.</div>` : ''}
-    </section>`;
+      <article class="card meter">
+        <header class="meter-head"><h3>${esc(m.title)}</h3>${m.exact ? '<span class="tag ok" title="Window times come from the tool itself">Exact window</span>' : ''}</header>
+        ${big}${bar}${detail}
+        <p class="line muted">${esc(m.resetText)}</p>
+        ${badge ? `<p class="source ${m.budget?.source === 'plan-estimate' ? 'weak' : ''}">${esc(badge)}</p>` : ''}
+        ${hint}${ignored}
+      </article>`;
 }
 
-function totalsRow(label: string, t: Totals, metric: Metric, note = ''): string {
-    return `<tr>
-      <td>${esc(label)}${note ? ` <span class="muted small">${esc(note)}</span>` : ''}</td>
-      <td class="num">${t.requests}</td>
-      <td class="num">${fmtTokens(t.input)}</td>
-      <td class="num">${fmtTokens(t.output)}</td>
-      ${metric === 'cost' ? `<td class="num">${fmtTokens(t.cacheWrite5m + t.cacheWrite1h)}</td>` : ''}
-      <td class="num">${fmtTokens(t.cacheRead)}</td>
-      ${metric === 'cost' ? `<td class="num">${fmtUsd(t.cost)}</td>` : ''}
-    </tr>`;
+function stat(label: string, value: string): string {
+    return `<div class="stat"><span class="stat-label">${esc(label)}</span><span class="stat-value">${esc(value)}</span></div>`;
 }
 
-function tableHead(metric: Metric): string {
-    return `<thead><tr><th></th><th class="num">Requests</th><th class="num">Input</th><th class="num">Output</th>${metric === 'cost' ? '<th class="num">Cache write</th>' : ''}<th class="num">Cache read</th>${metric === 'cost' ? '<th class="num">Cost</th>' : ''}</tr></thead>`;
+function chart(p: ProviderView): string {
+    const days = p.summary.days;
+    if (days.length === 0) { return ''; }
+    const max = Math.max(...days.map(d => d.value), 0);
+    const total = days.reduce((a, d) => a + d.value, 0);
+    const peak = days.reduce((a, d) => (d.value > a.value ? d : a), days[0]);
+    const bars = days.map((d, i) => {
+        const h = max > 0 && d.value > 0 ? Math.max(4, Math.round((d.value / max) * 100)) : 0;
+        const today = i === days.length - 1;
+        return `<li class="day${today ? ' today' : ''}" title="${esc(d.date)}: ${esc(fmtValue(d.value, p.metric))}">
+            <span class="col"><span class="colbar" style="height:${h}%"></span></span>
+            <span class="daylabel">${d.date.slice(8).replace(/^0/, '')}</span></li>`;
+    }).join('');
+    const summary = max > 0
+        ? `${fmtShort(total, p.metric)}${p.metric === 'tokens' ? ' tokens' : ''} in 14 days. Peak ${fmtShort(peak.value, p.metric)} on ${fmtDate(Date.parse(`${peak.date}T12:00:00`))}.`
+        : 'No usage in the last 14 days.';
+    return `
+      <details class="card block" open>
+        <summary><h3>Last 14 days</h3><span class="summary-meta">${p.metric === 'cost' ? 'Cost per day' : 'Tokens per day'}</span></summary>
+        <p class="line muted">${esc(summary)}</p>
+        <ol class="chart" aria-label="${esc(summary)}">${bars}</ol>
+      </details>`;
+}
+
+function breakdown(title: string, nameHeader: string, rows: { name: string; totals: Totals; note?: string }[], metric: Metric, open: boolean): string {
+    if (rows.length === 0) { return ''; }
+    const max = Math.max(...rows.map(r => r.totals.value), 0);
+    const cost = metric === 'cost';
+    const items = rows.map(r => {
+        const share = max > 0 ? Math.max(2, Math.round((r.totals.value / max) * 100)) : 0;
+        const cacheWrite = r.totals.cacheWrite5m + r.totals.cacheWrite1h;
+        return `<li class="item">
+            <span class="name">${esc(r.name)}${r.note ? ` <span class="tag">${esc(r.note)}</span>` : ''}</span>
+            <span class="val">${esc(fmtShort(r.totals.value, metric))}</span>
+            <span class="share"><span style="width:${share}%"></span></span>
+            <span class="compact muted">${r.totals.requests} requests, ${fmtTokens(r.totals.input)} in, ${fmtTokens(r.totals.output)} out, ${fmtTokens(r.totals.cacheRead)} cache read</span>
+            <span class="cell c-req">${r.totals.requests}</span>
+            <span class="cell c-in">${fmtTokens(r.totals.input)}</span>
+            <span class="cell c-out">${fmtTokens(r.totals.output)}</span>
+            ${cost ? `<span class="cell c-cw">${fmtTokens(cacheWrite)}</span>` : ''}
+            <span class="cell c-cr">${fmtTokens(r.totals.cacheRead)}</span>
+          </li>`;
+    }).join('');
+    const head = `<li class="item head" aria-hidden="true">
+        <span class="name">${esc(nameHeader)}</span><span class="val">${cost ? 'Cost' : 'Tokens'}</span>
+        <span class="cell c-req">Requests</span><span class="cell c-in">Input</span><span class="cell c-out">Output</span>
+        ${cost ? '<span class="cell c-cw">Cache write</span>' : ''}<span class="cell c-cr">Cache read</span></li>`;
+    return `
+      <details class="card block"${open ? ' open' : ''}>
+        <summary><h3>${esc(title)}</h3><span class="summary-meta">${rows.length}</span></summary>
+        <ul class="list ${cost ? 'with-cost' : 'tokens-only'}">${head}${items}</ul>
+      </details>`;
 }
 
 function providerSection(p: ProviderView, now: number): string {
     const s = p.summary;
-    const cols = p.metric === 'cost' ? 7 : 5;
-    const limitBanner = p.activeLimit
-        ? `<div class="banner">Limit reached ${esc(fmtWhen(p.activeLimit.ts))}. ${p.activeLimit.resetAt ? `Resets at ${esc(fmtTime(p.activeLimit.resetAt))} (in ${fmtDuration(p.activeLimit.resetAt - now)}), as reported by the tool.` : ''}</div>`
+    const id = `p-${p.id}`;
+    const sessionPct = s.session ? percent(s.session.totals.value, p.sessionBudget.value) : undefined;
+
+    let chip = '';
+    if (p.activeLimit?.resetAt && p.activeLimit.resetAt > now) {
+        chip = `<span class="chip crit">Limit reached</span>`;
+    } else if (sessionPct !== undefined) {
+        chip = `<span class="chip ${level(sessionPct) || 'ok'}">${sessionPct}% of 5h window</span>`;
+    }
+
+    const banner = p.activeLimit?.resetAt && p.activeLimit.resetAt > now
+        ? `<div class="banner" role="status"><b>Limit reached at ${esc(fmtTime(p.activeLimit.ts))}.</b> Resets at ${esc(fmtTime(p.activeLimit.resetAt))}, in ${esc(fmtDuration(p.activeLimit.resetAt - now))}.</div>`
         : '';
 
-    const sessionText = s.session
-        ? `Window ${fmtTime(s.session.start)} to ${fmtTime(s.session.end)}, resets in ${fmtDuration(s.session.end - now)}${p.sessionExact ? ' (exact, reported by the tool)' : ' (estimated from your first request)'}`
-        : 'A new 5-hour window starts with your next request';
-    const sessionCard = s.session
-        ? meter('Current 5-hour window', s.session.totals.value, p.metric, p.sessionBudget, sessionText)
-        : meter('Current 5-hour window', 0, p.metric, p.sessionBudget, sessionText, 'No active window');
-
-    const weekCard = p.weekBudget
-        ? meter('This week', s.week.totals.value, p.metric, p.weekBudget, `Resets ${p.weekResetLabel ?? fmtWhen(s.week.end)}, in ${fmtDuration(s.week.end - now)}`)
+    const sessionMeter = s.session
+        ? meter({
+            title: '5-hour window', value: s.session.totals.value, metric: p.metric, budget: p.sessionBudget, exact: p.sessionExact,
+            resetText: `${fmtTime(s.session.start)} to ${fmtTime(s.session.end)}. Resets in ${fmtDuration(s.session.end - now)}.`,
+        })
+        : meter({
+            title: '5-hour window', value: 0, metric: p.metric, budget: p.sessionBudget,
+            resetText: 'Starts with your next request.', empty: 'Not started',
+        });
+    const weekMeter = p.weekBudget
+        ? meter({
+            title: 'This week', value: s.week.totals.value, metric: p.metric, budget: p.weekBudget, exact: p.weekExact,
+            resetText: `Resets ${p.weekResetLabel ?? fmtDayTime(s.week.end)}, in ${fmtDuration(s.week.end - now)}.`,
+        })
         : '';
 
-    const todayCard = `
-      <section class="card">
-        <div class="card-head"><h3>Today</h3></div>
-        <div class="big">${fmtValue(s.today.value, p.metric)}</div>
-        <div class="muted">${fmtTokens(totalTokens(s.today))} tokens in ${s.today.requests} requests</div>
-        ${s.lastActivity ? `<div class="muted small">Last activity ${esc(fmtWhen(s.lastActivity))}</div>` : ''}
-      </section>`;
+    const stats = `
+      <div class="stats">
+        ${stat('Today', fmtValue(s.today.value, p.metric))}
+        ${stat('Requests today', String(s.today.requests))}
+        ${stat('All tokens today', fmtTokens(totalTokens(s.today)))}
+        ${stat('Last activity', s.lastActivity ? fmtDayTime(s.lastActivity) : 'None')}
+      </div>`;
 
-    const maxValue = Math.max(...s.days.map(d => d.value), 0.0001);
-    const bars = s.days.map(d => {
-        const h = Math.max(2, Math.round((d.value / maxValue) * 100));
-        return `<div class="col" title="${esc(d.date)}: ${esc(fmtValue(d.value, p.metric))}, ${fmtTokens(d.tokens)} tokens total">
-          <div class="colbar" style="height:${d.value > 0 ? h : 0}%"></div><div class="collabel">${d.date.slice(8)}</div></div>`;
-    }).join('');
-
-    const modelRows = s.byModel.map(m => totalsRow(m.model, m.totals, p.metric, m.approximate ? 'approx. price' : '')).join('');
-    const projectRows = p.metric === 'cost' ? s.byProject.slice(0, 8).map(r => totalsRow(r.project, r.totals, p.metric)).join('') : '';
-    const empty = `<tr><td colspan="${cols}" class="muted">No requests this week</td></tr>`;
+    const models = breakdown('By model this week', 'Model', s.byModel.map(m => ({ name: m.model, totals: m.totals, note: m.approximate ? 'approx. price' : undefined })), p.metric, true);
+    const projects = p.metric === 'cost'
+        ? breakdown('By project this week', 'Project', s.byProject.slice(0, 10).map(r => ({ name: r.project, totals: r.totals })), p.metric, false)
+        : '';
 
     return `
-    <h2>${esc(p.title)}</h2>
-    ${limitBanner}
-    <div class="grid">${sessionCard}${weekCard}${todayCard}</div>
-    <section class="card">
-      <div class="card-head"><h3>Last 14 days</h3><span class="muted small">${p.metric === 'cost' ? 'API-equivalent cost per day' : 'Input plus output tokens per day'}</span></div>
-      <div class="chart">${bars}</div>
-    </section>
-    <section class="card">
-      <div class="card-head"><h3>This week by model</h3></div>
-      <table>${tableHead(p.metric)}<tbody>${modelRows || empty}</tbody></table>
-    </section>
-    ${p.metric === 'cost' ? `<section class="card">
-      <div class="card-head"><h3>This week by project</h3></div>
-      <table>${tableHead(p.metric)}<tbody>${projectRows || empty}</tbody></table>
-    </section>` : ''}`;
+    <section class="provider" aria-labelledby="${id}">
+      <header class="provider-head">
+        <h2 id="${id}">${esc(p.title)}</h2>${chip}
+      </header>
+      ${banner}
+      <div class="meters">${sessionMeter}${weekMeter}</div>
+      ${stats}
+      ${chart(p)}
+      ${models}
+      ${projects}
+    </section>`;
 }
 
 export function renderUsageHtml(view: UsageView, opts: PanelOptions): string {
@@ -155,20 +237,20 @@ export function renderUsageHtml(view: UsageView, opts: PanelOptions): string {
     const now = view.generatedAt;
     const sections = view.providers.map(p => providerSection(p, now)).join('');
 
-    const ide = view.antigravityIde && (view.antigravityIde.last7Days > 0)
-        ? `<section class="card note">
-            <div class="card-head"><h3>Antigravity IDE</h3></div>
-            <div>${view.antigravityIde.today} model responses today, ${view.antigravityIde.last7Days} in the last 7 days.</div>
-            <div class="muted small">The Antigravity IDE does not store token counts on disk, so IDE requests are counted but not included in the token totals above.</div>
+    const ide = view.antigravityIde && view.antigravityIde.last7Days > 0
+        ? `<section class="provider">
+            <header class="provider-head"><h2>Antigravity IDE</h2></header>
+            <div class="stats">${stat('Responses today', String(view.antigravityIde.today))}${stat('Last 7 days', String(view.antigravityIde.last7Days))}</div>
+            <p class="note">The Antigravity IDE does not save token counts, so its requests are counted but not included in the token totals.</p>
           </section>`
         : '';
 
     const empty = view.providers.length === 0
-        ? `<section class="card">
-            <h3>No AI usage found yet</h3>
-            <p class="muted">Context Cleaner reads Claude Code logs in ${opts.claudeRoots.map(r => `<code>${esc(r)}</code>`).join(' or ')}
-            and Antigravity data in <code>~/.gemini</code>. ${opts.hasClaudeLogs ? 'There were no requests in the last 35 days.' : ''}
-            If Claude Code keeps its data somewhere else, set <code>contextcleaner.aiUsage.claudeConfigDir</code>.</p>
+        ? `<section class="card empty">
+            <h2>No AI usage yet</h2>
+            <p class="line muted">Context Cleaner reads Claude Code logs in ${opts.claudeRoots.map(r => `<code>${esc(r)}</code>`).join(' or ')}
+            and Antigravity data in <code>~/.gemini</code>. ${opts.hasClaudeLogs ? 'There were no requests in the last 35 days.' : ''}</p>
+            <p class="note">If Claude Code keeps its data somewhere else, set <code>contextcleaner.aiUsage.claudeConfigDir</code>.</p>
           </section>`
         : '';
 
@@ -180,61 +262,156 @@ export function renderUsageHtml(view: UsageView, opts: PanelOptions): string {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI Usage</title>
 <style nonce="${opts.nonce}">
-  :root { color-scheme: light dark; }
-  body { font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); color: var(--vscode-foreground); background: var(--vscode-editor-background); margin: 0; padding: 20px 24px 32px; max-width: 1100px; }
-  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-  h1 { font-size: 1.4em; font-weight: 600; margin: 0; }
-  h2 { font-size: 1.1em; font-weight: 600; margin: 24px 0 10px; }
-  h3 { font-size: 0.95em; font-weight: 600; margin: 0; }
-  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  button { font: inherit; color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); border: none; padding: 4px 12px; border-radius: 2px; cursor: pointer; }
+  :root {
+    color-scheme: light dark;
+    --gap: 12px;
+    --radius: 10px;
+    --fg: var(--vscode-foreground);
+    --muted: var(--vscode-descriptionForeground);
+    --bg: var(--vscode-editor-background);
+    --card: var(--vscode-editorWidget-background, var(--vscode-sideBar-background));
+    --line: var(--vscode-widget-border, var(--vscode-panel-border, rgba(128,128,128,0.25)));
+    --track: color-mix(in srgb, var(--vscode-foreground) 12%, transparent);
+    --accent: var(--vscode-charts-blue, var(--vscode-progressBar-background));
+    --ok: var(--vscode-charts-green, #3fb950);
+    --warn: var(--vscode-charts-yellow, var(--vscode-editorWarning-foreground));
+    --crit: var(--vscode-charts-red, var(--vscode-errorForeground));
+  }
+  * { box-sizing: border-box; }
+  body { container-type: inline-size; margin: 0; padding: 0; color: var(--fg); background: var(--bg); font-family: var(--vscode-font-family); font-size: var(--vscode-font-size, 13px); line-height: 1.45; }
+  h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 14px 12px 24px; display: grid; gap: 18px; }
+
+  /* Top bar */
+  .top { display: grid; gap: 10px; }
+  h1 { font-size: 1.35em; font-weight: 650; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 0.92em; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  button { font: inherit; min-height: 32px; padding: 6px 10px; border: 1px solid transparent; border-radius: 6px; cursor: pointer;
+    color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   button.primary { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
-  button:hover { filter: brightness(1.1); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
-  .card { background: var(--vscode-sideBar-background, var(--vscode-editorWidget-background)); border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border)); border-radius: 6px; padding: 14px 16px; margin-bottom: 12px; overflow-x: auto; }
-  .grid .card { margin-bottom: 0; }
-  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-  .banner { border-left: 3px solid var(--vscode-editorWarning-foreground); background: var(--vscode-inputValidation-warningBackground, transparent); padding: 8px 12px; margin-bottom: 12px; border-radius: 2px; }
-  .big { font-size: 1.9em; font-weight: 600; line-height: 1.2; }
-  .muted { color: var(--vscode-descriptionForeground); }
-  .small { font-size: 0.9em; margin-top: 4px; }
-  .badge { font-size: 0.8em; padding: 1px 6px; border-radius: 8px; color: var(--vscode-badge-foreground); background: var(--vscode-badge-background); white-space: nowrap; }
-  .badge.weak { color: var(--vscode-descriptionForeground); background: transparent; border: 1px solid var(--vscode-widget-border, rgba(128,128,128,0.4)); }
-  .bar { height: 6px; border-radius: 3px; background: var(--vscode-editorWidget-border, rgba(128,128,128,0.25)); margin: 10px 0 8px; overflow: hidden; }
-  .fill { height: 100%; background: var(--vscode-progressBar-background); }
-  .fill.warn { background: var(--vscode-editorWarning-foreground); }
-  .fill.crit { background: var(--vscode-errorForeground); }
-  .chart { display: flex; align-items: flex-end; gap: 6px; height: 140px; padding-top: 8px; }
-  .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 0; }
-  .colbar { width: 100%; max-width: 28px; background: var(--vscode-charts-blue, var(--vscode-progressBar-background)); border-radius: 3px 3px 0 0; }
-  .collabel { font-size: 0.8em; color: var(--vscode-descriptionForeground); margin-top: 4px; }
-  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--vscode-widget-border, rgba(128,128,128,0.2)); white-space: nowrap; }
-  th { font-weight: 600; color: var(--vscode-descriptionForeground); }
-  td:first-child { white-space: normal; word-break: break-all; }
-  .num { text-align: right; }
-  code { font-family: var(--vscode-editor-font-family); }
-  footer { color: var(--vscode-descriptionForeground); font-size: 0.9em; line-height: 1.5; margin-top: 16px; }
+  button:hover { filter: brightness(1.12); }
+  button:focus-visible, summary:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
+
+  /* Provider sections */
+  .provider { display: grid; gap: var(--gap); }
+  .provider + .provider { padding-top: 18px; border-top: 1px solid var(--line); }
+  .provider-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  h2 { font-size: 1.08em; font-weight: 650; }
+  h3 { font-size: 0.95em; font-weight: 600; }
+  .chip { font-size: 0.82em; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+  .chip.ok { color: var(--ok); } .chip.warn { color: var(--warn); } .chip.crit { color: var(--crit); }
+  .banner { border-radius: 8px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--crit) 55%, transparent); background: color-mix(in srgb, var(--crit) 12%, transparent); }
+
+  /* Cards and meters */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; min-width: 0; }
+  .meters { display: grid; gap: var(--gap); }
+  .meter { display: grid; gap: 6px; }
+  .meter-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .big { font-size: 2.3em; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .big .unit { font-size: 0.55em; font-weight: 600; margin-left: 2px; color: var(--muted); }
+  .big.warn { color: var(--warn); } .big.crit { color: var(--crit); }
+  .big.muted { font-size: 1.4em; font-weight: 600; color: var(--muted); }
+  .bar { height: 8px; border-radius: 999px; background: var(--track); overflow: hidden; }
+  .fill { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+  .fill.warn { background: var(--warn); } .fill.crit { background: var(--crit); }
+  .line { font-size: 0.95em; }
+  .line b { font-weight: 650; }
+  .muted { color: var(--muted); }
+  .note { font-size: 0.88em; color: var(--muted); }
+  .source { font-size: 0.85em; color: var(--accent); }
+  .source.weak { color: var(--muted); }
+  .tag { font-size: 0.75em; font-weight: 600; padding: 1px 7px; border-radius: 999px; color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+  .tag.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, transparent); }
+
+  /* Quick stats: two per row on narrow screens */
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 9px 12px; display: grid; gap: 2px; min-width: 0; }
+  .stat-label { font-size: 0.8em; color: var(--muted); }
+  .stat-value { font-size: 1.05em; font-weight: 650; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Collapsible blocks */
+  .block { padding: 0; }
+  .block > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 14px; cursor: pointer; list-style: none; min-height: 40px; }
+  .block > summary::-webkit-details-marker { display: none; }
+  .block > summary::after { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin: -3px 2px 0 0; flex: none; }
+  .block[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
+  .block > summary h3 { flex: 1; }
+  .summary-meta { font-size: 0.85em; color: var(--muted); }
+  .block > :not(summary) { margin: 0 14px; }
+  .block > :last-child { margin-bottom: 14px; }
+
+  /* 14-day chart */
+  .block .chart { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; align-items: end; height: 110px; margin-top: 10px; }
+  .day { display: grid; grid-template-rows: 1fr auto; height: 100%; min-width: 0; }
+  .col { display: flex; align-items: flex-end; height: 100%; }
+  .colbar { display: block; width: 100%; border-radius: 3px 3px 1px 1px; background: color-mix(in srgb, var(--accent) 70%, transparent); }
+  .day.today .colbar { background: var(--accent); }
+  .daylabel { font-size: 0.72em; color: var(--muted); text-align: center; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .day:nth-child(even):not(.today) .daylabel { visibility: hidden; }
+
+  /* Breakdowns: stacked rows on narrow screens */
+  .list { display: grid; gap: 2px; margin-top: 2px; }
+  .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 4px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .item:first-of-type, .item.head + .item { border-top: 0; }
+  .item.head { display: none; }
+  .name { font-weight: 600; overflow-wrap: anywhere; }
+  .val { font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+  .share { grid-column: 1 / -1; height: 4px; border-radius: 999px; background: var(--track); overflow: hidden; }
+  .share > span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+  .compact { grid-column: 1 / -1; font-size: 0.86em; }
+  .cell { display: none; }
+  code { font-family: var(--vscode-editor-font-family); font-size: 0.92em; overflow-wrap: anywhere; }
+  footer { font-size: 0.86em; color: var(--muted); display: grid; gap: 6px; }
+  .empty { display: grid; gap: 8px; }
+
+  /* Wider panels: header in one row, meters side by side, four stats */
+  @container (min-width: 520px) {
+    .wrap { padding: 20px 20px 32px; gap: 22px; }
+    .top { grid-template-columns: 1fr auto; align-items: end; }
+    .actions { grid-template-columns: repeat(3, auto); }
+    .meters { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .stats { grid-template-columns: repeat(4, 1fr); }
+    .block .chart { height: 140px; gap: 6px; }
+    .day:nth-child(even):not(.today) .daylabel { visibility: visible; }
+  }
+
+  /* Wide panels: breakdowns become tables */
+  @container (min-width: 760px) {
+    .list.with-cost .item { grid-template-columns: minmax(0, 2.2fr) repeat(5, minmax(0, 1fr)) minmax(0, 1fr); }
+    .list.tokens-only .item { grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr)) minmax(0, 1fr); }
+    .item { align-items: center; padding: 7px 0; }
+    .item.head { display: grid; font-size: 0.82em; color: var(--muted); font-weight: 600; }
+    .item.head .name, .item.head .val { font-weight: 600; }
+    .share, .compact { display: none; }
+    .cell { display: block; text-align: right; font-variant-numeric: tabular-nums; }
+    .name { grid-column: 1; grid-row: 1; }
+    .c-req { grid-column: 2; grid-row: 1; } .c-in { grid-column: 3; grid-row: 1; } .c-out { grid-column: 4; grid-row: 1; }
+    .list.with-cost .c-cw { grid-column: 5; grid-row: 1; } .list.with-cost .c-cr { grid-column: 6; grid-row: 1; } .list.with-cost .val { grid-column: 7; grid-row: 1; }
+    .list.tokens-only .c-cr { grid-column: 5; grid-row: 1; } .list.tokens-only .val { grid-column: 6; grid-row: 1; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>AI Usage</h1>
-    <div class="muted">${esc(opts.planLabel)}. Updated ${esc(fmtTime(now))}</div>
-  </div>
-  <div class="actions">
-    <button class="primary" data-cmd="refresh">Refresh</button>
-    <button data-cmd="calibrate">I just hit my Claude limit</button>
-    <button data-cmd="settings">Settings</button>
-  </div>
-</header>
-${empty}${sections}${ide}
-<footer>
-  Everything here is read from local files and nothing leaves your machine. Token counts are exact copies of what each tool logged.
-  Claude Code costs use Claude API list prices as of ${esc(opts.pricesAsOf)}; subscriptions are not billed per token, so percentages compare API-equivalent usage with your quota.
-  Quotas are learned automatically each time a tool reports that a limit was reached. Until then, Claude Code uses a plan estimate and Antigravity shows token totals only.
-</footer>
+<main class="wrap">
+  <header class="top">
+    <div>
+      <h1>AI Usage</h1>
+      <p class="sub">${esc(opts.planLabel)}. Updated ${esc(fmtTime(now))}.</p>
+    </div>
+    <nav class="actions" aria-label="Actions">
+      <button class="primary" data-cmd="refresh">Refresh</button>
+      <button data-cmd="calibrate" title="Use this when Claude tells you that you hit a limit">Hit a limit?</button>
+      <button data-cmd="settings">Settings</button>
+    </nav>
+  </header>
+  ${empty}${sections}${ide}
+  <footer>
+    <p>Read from files on this computer. Nothing is sent anywhere. Token counts are exactly what each tool logged.</p>
+    <p>Claude Code costs use API list prices as of ${esc(opts.pricesAsOf)}. Subscriptions are not billed per token, so percentages compare API-equivalent usage with your quota. Quotas are learned each time a tool reports that a limit was reached.</p>
+  </footer>
+</main>
 <script nonce="${opts.nonce}">
   const vscode = acquireVsCodeApi();
   document.querySelectorAll('button[data-cmd]').forEach(b => b.addEventListener('click', () => vscode.postMessage({ command: b.dataset.cmd })));
