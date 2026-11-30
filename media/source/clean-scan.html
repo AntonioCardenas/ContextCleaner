@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="vscode.css"></head><body>
+<div class="stage" style="height: 560px">
+<div class="editor-lines">import * as vscode from 'vscode';
+
+export function activate(context: vscode.ExtensionContext) {
+    const status = vscode.window.createStatusBarItem();
+    status.text = 'Ready';
+    status.show();
+}</div>
+<div class="qp">
+  <div class="qp-title">Context Cleaner: 60.9 MB found in Antigravity</div>
+  <div class="qp-head"><div class="box on"></div><div class="qp-input">Checked items will be deleted. Settings, extensions, chat history and credentials are never touched.</div><span class="qp-count">6 Selected</span><span class="qp-ok">OK</span></div>
+  <div class="sep"><span>Antigravity</span></div>
+  <div class="row active"><div class="box on"></div><div class="txt"><span class="label">Logs</span><span class="desc">24.4 MB</span><div class="detail">Recreated automatically</div></div></div>
+  <div class="row"><div class="box on"></div><div class="txt"><span class="label">Crash reports</span><span class="desc">23.9 MB</span><div class="detail">Recreated automatically</div></div></div>
+  <div class="row"><div class="box on"></div><div class="txt"><span class="label">Compiled code and profile caches (CachedData)</span><span class="desc">985 KB</span><div class="detail">Recreated automatically</div></div></div>
+  <div class="row"><div class="box on"></div><div class="txt"><span class="label">macOS cache folder (~/Library/Caches)</span><span class="desc">217 KB</span><div class="detail">Recreated automatically</div></div></div>
+  <div class="row"><div class="box"></div><div class="txt"><span class="label">Downloaded app updates</span><span class="desc">9.3 KB</span><div class="detail">Recreated automatically. Leave unchecked if an update is waiting to install</div></div></div>
+  <div class="sep"><span>Antigravity agent</span></div>
+  <div class="row"><div class="box on"></div><div class="txt"><span class="label">Plugin marketplace cache</span><span class="desc">3.8 MB</span><div class="detail">Recreated automatically</div></div></div>
+  <div class="row" style="padding-bottom:9px"><div class="box on"></div><div class="txt"><span class="label">Agent logs and crash logs</span><span class="desc">7.6 MB</span><div class="detail">Recreated automatically</div></div></div>
+</div>
+<div class="toast"><div class="msg"><div class="i"></div><div>Context Cleaner: freed 60.9 MB.<div class="src">Source: Context Cleaner</div></div></div><div class="acts"><span class="b">Show Log</span></div></div>
+</div></body></html>
