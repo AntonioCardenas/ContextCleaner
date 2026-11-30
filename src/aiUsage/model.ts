@@ -101,6 +101,14 @@ export function buildClaudeView(data: SourceData, settings: UsageSettings, now: 
         return { source: 'none' };
     };
 
+    const sessionBudget = pick(sessionCal, settings.sessionBudgetUsd, preset?.session);
+    // Until a weekly limit is seen, scale the weekly estimate by what the
+    // 5-hour quota turned out to be compared with the plan estimate.
+    let weekEstimate = preset?.week;
+    if (preset && sessionBudget.value !== undefined && sessionBudget.source !== 'plan-estimate') {
+        weekEstimate = preset.week * (sessionBudget.value / preset.session);
+    }
+
     const weekLimit = activeLimit(events, 'claude-week', now);
     const weekStartDate = new Date(summary.week.end);
     const weekResetLabel = `${weekStartDate.toLocaleDateString(undefined, { weekday: 'long' })} ${weekStartDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
@@ -110,8 +118,8 @@ export function buildClaudeView(data: SourceData, settings: UsageSettings, now: 
         title: 'Claude Code',
         metric,
         summary,
-        sessionBudget: pick(sessionCal, settings.sessionBudgetUsd, preset?.session),
-        weekBudget: pick(weekCal, settings.weeklyBudgetUsd, preset?.week),
+        sessionBudget,
+        weekBudget: pick(weekCal, settings.weeklyBudgetUsd, weekEstimate),
         activeLimit: sessionLimit ?? weekLimit,
         sessionExact: !!sessionWindow,
         weekExact: !!weekWindow || !auto,

@@ -1,0 +1,16 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, "Segoe UI", Inter, Helvetica, Arial, sans-serif; color: #e2e8f0; background: #0f172a; }
+.frame { position: relative; overflow: hidden; background: radial-gradient(1200px 500px at 85% -10%, rgba(45, 212, 191, 0.18), transparent 60%), radial-gradient(900px 500px at -10% 110%, rgba(56, 189, 248, 0.16), transparent 60%), #0f172a; }
+.row { display: flex; align-items: center; gap: 28px; }
+.icon { width: 120px; height: 120px; border-radius: 28px; background: #f8fafc; padding: 10px; box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
+h1 { font-size: 64px; font-weight: 750; letter-spacing: -1.5px; color: #f8fafc; }
+.tag { font-size: 28px; color: #94a3b8; margin-top: 10px; }
+.tag b { color: #5eead4; font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 14px; }
+.chip { font-size: 22px; padding: 12px 20px; border-radius: 999px; background: rgba(148, 163, 184, 0.12); border: 1px solid rgba(148, 163, 184, 0.28); color: #e2e8f0; }
+.chip i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 10px; background: #2dd4bf; vertical-align: middle; }
+.chip:nth-child(2) i { background: #38bdf8; }
+.chip:nth-child(3) i { background: #a78bfa; }
+.editors { font-size: 20px; color: #94a3b8; letter-spacing: 0.3px; }
+.editors span { color: #cbd5e1; margin: 0 10px; }
+.foot { font-size: 18px; color: #64748b; }

@@ -1,0 +1,62 @@
+name: Release
+
+# Push a tag like v1.3.0 to publish that version to the Visual Studio
+# Marketplace and Open VSX, and to create a GitHub release with the .vsix.
+# Requires the repository secrets VSCE_PAT and OVSX_PAT.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Check the tag matches package.json
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $VERSION"
+            exit 1
+          fi
+
+      - run: npm run compile
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: xvfb-run -a npm test
+
+      - name: Package
+        run: npx vsce package --out "contextcleaner-$GITHUB_REF_NAME.vsix"
+
+      - name: Publish to the Visual Studio Marketplace
+        run: npx vsce publish --skip-duplicate --packagePath "contextcleaner-$GITHUB_REF_NAME.vsix"
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+
+      - name: Publish to Open VSX
+        run: npx ovsx publish "contextcleaner-$GITHUB_REF_NAME.vsix" --skip-duplicate
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v v="$VERSION" '/^## \[/ { f = index($0, "[" v "]") > 0; next } f' CHANGELOG.md > release-notes.md
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "contextcleaner-$GITHUB_REF_NAME.vsix" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "contextcleaner-$GITHUB_REF_NAME.vsix" \
+              --title "Context Cleaner $VERSION" --notes-file release-notes.md
+          fi

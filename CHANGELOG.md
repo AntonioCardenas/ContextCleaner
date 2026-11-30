@@ -1,55 +1,88 @@
-# Change Log
+# Changelog
 
-All notable changes to the "contextcleaner" extension will be documented in this file.
+All notable changes to Context Cleaner are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
+## [1.3.0] - 2026-11-30
 
-## [1.2.3]
-- **New**: **Global Shortcut**. Added `Cmd+Opt+C` (Mac) / `Ctrl+Alt+C` (Windows) to instantly trigger the ContextCleaner Main Menu.
-- **Changed**: **Streamlined UI**. Removed the Sidebar Control Panel. The extension is now designed to be used via Keybinding or Status Bar for a faster, unobtrusive workflow.
-- **Cleanup**: Removed unused Phosphor icons and resources, reducing the extension package size.
+### Added
+- **AI usage meter for Claude Code and Antigravity.** Exact token counts from local logs, API-equivalent cost for Claude Code, the current 5-hour window and week, and breakdowns by day, model and project. A status bar meter turns yellow at 80% and red at 95%.
+- **Quotas learned from real limit events.** When Claude Code or Antigravity reports that a limit was reached, the usage at that moment becomes your quota and the reset time the tool reported anchors the window. A command sets your own budget if you prefer.
+- **Antigravity usage**: Gemini models and third-party models tracked separately, plus Antigravity IDE request counts.
+- **MCP Inspector for every tool**: VS Code (user and workspace), Cursor, Windsurf, Antigravity, Claude Code, Claude Desktop, Gemini CLI, Cline and Roo Code. Remote (URL) servers are supported. Jump to a server's definition or copy its launch command.
+- **Scan-first cleaning**: every clean shows real sizes per item, lets you choose, asks once, then reports the space freed.
+- Getting Started walkthrough, a running "space freed" total in the main menu, and a rating request that appears rarely and can be turned off.
 
-## [1.2.2]
-- **New**: **View Mode Toggle**. Added a toggle button (`$(layout)`) in both the Sidebar header and Status Bar to easily switch between "Compact Mode" (Status Bar only) and "Sidebar Mode" (Activity Bar).
-- **Fix**: Resolved an issue where the extension would not be visible in the sidebar or status bar on first load (added `onStartupFinished` activation).
-- **Cleanup**: Removed redundant activation events in `package.json` to reduce warnings.
-- **Keywords**: Improved marketplace discoverability with new keywords.
+### Changed
+- The cleaner now uses an explicit allowlist of caches each tool recreates, and every path is re-checked against a protected list right before deletion.
+- Clean Current IDE and Deep Clean target the real editor caches (Cache, Code Cache, GPUCache, CachedData, CachedExtensionVSIXs, logs, crash reports) for VS Code, Insiders, VSCodium, Cursor, Windsurf and Antigravity.
+- Model downloads, JetBrains indexes and temp files are opt-in and start unchecked.
+- MCP toggles preserve comments and formatting in JSONC config files.
+- Display name, description and keywords updated so the extension is easier to find.
 
-## [1.2.1]
-- **New**: **Browser Recordings Manager**. Manage and auto-clean browser recordings from Antigravity. includes scheduling (Daily/Weekly) for automatic cleanup.
-- **New**: **Status Bar Shortcuts**. Added customizable status bar items for quick access to "Clean Current", "Deep Clean", "Recordings", etc.
-- **Config**: Added configuration settings (`contextcleaner.statusBar.*`) to toggle visibility of status bar items.
-- **UI**: Added "Browser Recordings" section to the sidebar.
+### Fixed
+- **Data loss:** Deep Clean no longer empties `~/.gemini` (Antigravity conversations, brain, worktrees, MCP config, browser profile, Gemini CLI credentials), and Clean Current IDE no longer empties `~/.cursor` (including `mcp.json`) or `~/.copilot`.
+- Deep Clean no longer empties all of `/tmp` or Windows Prefetch.
+- Reported sizes are now recursive and accurate.
+- MCP Inspector no longer fails on VS Code's `servers` format, JSONC comments or remote servers.
+- Session Manager restores JetBrains backups, confirms with a modal before overwriting, and no longer copies its metadata file into restored profiles.
+- Browser recordings: supports the newer Antigravity location, uses local dates, and the scheduled cleanup no longer opens the output panel on startup.
+- The package no longer ships stale compiled files from removed features.
 
-## [1.1.17]
+## [1.2.3] - 2026-01-27
 
-- **New**: **Targeted Cleaning** ("Clean Current IDE"). The system now detects whether you are running in VS Code, Cursor, or Antigravity and cleans *only* the junk relevant to your active environment.
-- **New**: **Deep Clean** ("Clean All"). A dedicated option to wipe all traces from all installed IDEs at once.
-- **UI**: Sidebar now features distinct buttons for "Clean Current IDE" (Home icon) and "Deep Clean" (Stack icon).
-- **Safety**: "Clean Current IDE" skips general OS temp files to minimize impact on other running applications.
-- **Fix**: Resolved compatibility issues with Cursor and older VS Code versions (downgraded engine requirement to 1.90.0).
-- **Improved**: System Cleaner now explicitly protects sensitive Antigravity configuration files (`knowledge`, `mcp_config.json`, `user_settings`) from deletion.
-- **New**: Added a "Refresh Configs" button to the sidebar to instantly re-scan MCP configurations.
-- **Meta**: Renamed extension to "Context Cleaner" (with space) for better discoverability.
+### Added
+- Global shortcut Cmd+Alt+C (macOS) / Ctrl+Alt+C (Windows, Linux) for the main menu.
 
-## [0.1.15]
+### Changed
+- Removed the sidebar panel. The extension is used through the keyboard shortcut or the status bar.
 
-- **Enhanced**: System Cleaner now targets specific AI and development junk folders instead of generic cleanups.
-- **New**: Added safe cleaning support for:
-    - GitHub Copilot (`~/.copilot`, `~/.cache/github-copilot`)
-    - AI Model Caches (`~/.cache/huggingface`, `~/.cache/torch`)
-    - Cursor & Antigravity Configs (`~/.cursor`, `~/.antigravity`, `~/.gemini`)
-## [0.1.12]
+### Removed
+- Unused icons and resources, reducing package size.
 
-- **New**: MCP Inspector now allows **enabling and disabling** MCP servers directly from the list.
-- **New**: Multi-select interface for managing active MCPs with visual status indicators.
-- **New**: Automatic config file updates for VS Code, Claude, and basic JSON MCP configs.
-- **Fixed**: Extension icon now correctly displays in the VS Code Marketplace and Extensions list (added PNG format).
+## [1.2.2] - 2026-01-26
 
-## [Unreleased]
+### Added
+- View mode toggle between compact (status bar) and sidebar modes.
 
-## [0.1.14]
+### Fixed
+- The extension was not visible in the sidebar or status bar on first load.
 
-- **Documentation**: Removed outdated references to "Network Reset" and "Browser Locking" from README.
+## [1.2.1] - 2026-01-26
 
-- Initial release
+### Added
+- Browser Recordings manager for Antigravity, with daily or weekly scheduled cleanup.
+- Status bar shortcuts with `contextcleaner.statusBar.*` settings.
+
+## [1.1.17] - 2026-01-26
+
+### Added
+- Clean Current IDE (targeted cleaning) and Deep Clean (all IDEs).
+- Refresh button for MCP configurations.
+
+### Changed
+- Renamed the extension to "Context Cleaner".
+- Lowered the engine requirement to VS Code 1.90 for Cursor compatibility.
+
+## [0.1.15] - 2026-01-26
+
+### Added
+- Cleaning for GitHub Copilot, HuggingFace, PyTorch, Cursor and Antigravity caches.
+
+## [0.1.14] - 2026-01-25
+
+### Changed
+- Removed outdated references to network reset and browser locking from the README.
+
+## [0.1.12] - 2026-01-25
+
+### Added
+- Enable and disable MCP servers from the MCP Inspector.
+
+### Fixed
+- Extension icon in the Marketplace.
+
+## [0.1.0] - 2026-01-25
+
+- Initial release.
+
+[1.3.0]: https://github.com/AntonioCardenas/ContextCleaner/compare/4b97fa8...v1.3.0

@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest a cache to clean, a tool to support, or an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like Context Cleaner to do?
+  - type: textarea
+    id: paths
+    attributes:
+      label: Paths or config files involved (if any)
+      description: For new caches or MCP formats, the folder or file location on each OS helps a lot.

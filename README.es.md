@@ -1,121 +1,163 @@
 # Context Cleaner
 
-[Read in English](./README.md)
+**Libera espacio en disco, reinicia el contexto de IA, revisa todos tus servidores MCP y controla tu uso de Claude Code y Antigravity, sin salir de VS Code, Cursor, Windsurf o Antigravity.**
 
-[![VSCode package version](https://img.shields.io/visual-studio-marketplace/v/yeoudev.contextcleaner)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
-[![VSCode installs](https://img.shields.io/visual-studio-marketplace/i/yeoudev.contextcleaner)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
-[![VSCode rateing](https://img.shields.io/visual-studio-marketplace/stars/yeoudev.contextcleaner)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
-[![VSCode last update](https://img.shields.io/visual-studio-marketplace/last-updated/yeoudev.contextcleaner)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
-![VSCode version](https://img.shields.io/badge/vscode-%3E%3D1.90.0-blue)
-[![Github LICENSE](https://img.shields.io/github/license/antoniocardenas/ContextCleaner)](https://github.com/antoniocardenas/ContextCleaner)
+[![Visual Studio Marketplace](https://img.shields.io/visual-studio-marketplace/v/yeoudev.contextcleaner?label=VS%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
+[![Instalaciones](https://img.shields.io/visual-studio-marketplace/i/yeoudev.contextcleaner?label=instalaciones)](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
+[![Open VSX](https://img.shields.io/open-vsx/v/yeoudev/contextcleaner?label=Open%20VSX)](https://open-vsx.org/extension/yeoudev/contextcleaner)
+[![Descargas en Open VSX](https://img.shields.io/open-vsx/dt/yeoudev/contextcleaner?label=descargas)](https://open-vsx.org/extension/yeoudev/contextcleaner)
+[![Estrellas en GitHub](https://img.shields.io/github/stars/AntonioCardenas/ContextCleaner?style=flat&label=estrellas)](https://github.com/AntonioCardenas/ContextCleaner)
+[![Licencia: MIT](https://img.shields.io/github/license/AntonioCardenas/ContextCleaner)](LICENSE.md)
 
-**Context Cleaner** es una potente extensión para VS Code diseñada para ayudar a los desarrolladores a mantener un entorno de desarrollo limpio y eficiente. Va más allá de la simple eliminación de archivos temporales, ofreciendo herramientas avanzadas para gestionar el contexto del IDE, sesiones de navegador, configuraciones de red y configuración de IA.
+![Context Cleaner](media/banner.png)
 
+[Read in English](README.md)
 
 ## Instalación
 
-Instalar a través de las extensiones de VS Code. Busca **Context Cleaner** en el VS Code Marketplace o Open VSX.
+- **VS Code:** [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
+- **Cursor, Windsurf, Antigravity, VSCodium:** [Open VSX](https://open-vsx.org/extension/yeoudev/contextcleaner)
+- **Quick Open** (Ctrl+P / Cmd+P): `ext install yeoudev.contextcleaner`
 
-[Visual Studio Code Market Place: Context Cleaner](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner)
+Luego presiona **Ctrl+Alt+C** (**Cmd+Alt+C** en macOS) o haz clic en **Cleaner** en la barra de estado.
 
-[Open VSX: Context Cleaner](https://open-vsx.org/extension/yeoudev/contextcleaner)
+## Por qué
 
-También se puede instalar en VS Code: Inicia VS Code Quick Open (Ctrl+P), pega el siguiente comando y presiona enter.
+Los editores y las herramientas de IA acumulan gigabytes sin avisar: cachés del motor del navegador, código compilado en caché, paquetes de extensiones descargados, logs, volcados de errores, modelos descargados y estado por espacio de trabajo. Muchas veces esa es la verdadera causa de "VS Code ocupa demasiado espacio", "Cursor va lento" o de un asistente de IA que sigue arrastrando contexto viejo.
 
-    ext install yeoudev.contextcleaner
+Context Cleaner encuentra ese desorden, te muestra exactamente cuánto ocupa y elimina solo lo que tú eliges. Nunca toca lo que guarda tu configuración, extensiones, credenciales, historial de chat o memoria de agentes.
 
-## Uso
+## Funciones
 
-### Usando la Paleta de Comandos (CMD/CTRL + Shift + P)
-1. CMD + Shift + P -> Format Document
-O
-1. Selecciona el texto que quieres embellecer (Prettify)
-2. CMD + Shift + P -> Format Selection
+### Limpieza de caché que escanea primero
 
-### Atajos de Teclado
-*   `Cmd + Opt + C or ⌘ + ⌥ + C` (Mac) / `Ctrl + Alt + C` (Windows): Menú Principal de ContextCleaner
+- **Clean Current IDE** mide las cachés del editor que estás usando: Cache, Code Cache, GPUCache, CachedData, paquetes de extensiones descargados, logs y reportes de errores.
+- **Deep Clean** cubre todos los editores de la familia VS Code instalados (VS Code, Insiders, VSCodium, Cursor, Windsurf, Antigravity), el agente de Antigravity, la caché de GitHub Copilot, las cachés de JetBrains, los modelos descargados de HuggingFace y PyTorch, y tus archivos temporales antiguos.
+- Primero ves los tamaños reales, marcas lo que quieres borrar y confirmas una vez. Al final, Context Cleaner te dice cuánto espacio liberó.
+- Lo pesado o lento de reconstruir (modelos descargados, índices de JetBrains, archivos temporales) aparece desmarcado.
+
+### Medidor de uso de IA para Claude Code y Antigravity
+
+![Panel de uso de IA](media/ai-usage.png)
+
+- **Conteo exacto de tokens**, leído de los logs que estas herramientas ya guardan en tu equipo, sin duplicados.
+- **Claude Code:** tu ventana actual de 5 horas y tu semana, costo equivalente en la API y desglose por día, modelo y proyecto.
+- **Antigravity:** tokens de los modelos Gemini y de los modelos de terceros (Claude y otros), más el número de solicitudes del IDE de Antigravity.
+- **Cuotas reales, aprendidas automáticamente.** Cuando Claude Code o Antigravity reportan que llegaste a un límite, Context Cleaner registra cuánto habías usado en ese momento y la hora exacta de reinicio que informó la herramienta. Desde entonces, los porcentajes se calculan contra tu cuota real, no contra una suposición.
+- Un medidor compacto en la barra de estado se pone amarillo al 80% y rojo al 95%.
+
+### MCP Inspector
+
+Una sola lista con todos los servidores MCP configurados en tu equipo:
+
+- VS Code (`mcp.json` de usuario y del espacio de trabajo), Cursor, Windsurf, Antigravity
+- Claude Code (`~/.claude.json` y `.mcp.json` del proyecto), Claude Desktop, Gemini CLI
+- Cline y Roo Code
+
+Activa o desactiva servidores donde la herramienta lo permite. Los comentarios y el formato de tus archivos de configuración se conservan exactamente. Para cualquier servidor puedes saltar a su definición o copiar su comando de inicio. Los servidores relevantes para el proyecto actual (Angular, React, Python, Go y más) aparecen marcados.
+
+### Limpiar el contexto del espacio de trabajo
+
+Reinicia el estado guardado del espacio de trabajo actual, o de todos los espacios de trabajo en todos los editores instalados: datos de extensiones, sesiones de chat de IA y memoria de agentes. Útil cuando un asistente sigue trayendo contexto viejo o una extensión se queda en un estado incorrecto. Tu código y tu configuración global no se tocan.
+
+### Session Manager
+
+Respalda y restaura perfiles de navegador (Chrome, Edge, Brave, Opera), los datos de la app de Antigravity y la configuración de los IDE de JetBrains. Los respaldos "Light" guardan sesiones y preferencias en unos 20 MB.
+
+### Grabaciones del navegador
+
+Borra las grabaciones que guarda el agente de navegador de Antigravity, o programa una limpieza automática diaria o semanal.
+
+## Qué se borra y qué nunca
+
+| Se borra (solo si lo marcas) | Nunca se toca |
+|---|---|
+| Cachés del editor: Cache, Code Cache, GPUCache, CachedData, CachedExtensionVSIXs | Configuración, atajos, snippets, perfiles (`User/`) |
+| Logs y reportes de errores del editor | Extensiones instaladas |
+| Carpetas de caché de macOS de cada editor | Estado del espacio de trabajo (salvo con Clear Workspace Context) |
+| Caché y logs del agente de Antigravity | Conversaciones, brain, worktrees y knowledge de Antigravity |
+| Caché de GitHub Copilot | Archivos de configuración MCP (`mcp.json`, `mcp_config.json`) |
+| Cachés e índices de JetBrains (opcional) | Credenciales y tokens (`oauth_creds.json`, `token` de HuggingFace) |
+| Modelos descargados de HuggingFace y PyTorch (opcional) | Perfiles de navegador, incluido el de Antigravity |
+| Tus archivos temporales de más de 2 días (opcional) | Local History de JetBrains |
+
+Cada ruta se vuelve a revisar contra esta lista protegida justo antes de borrarla.
+
+## Editores y herramientas compatibles
+
+| Editor o herramienta | Limpieza de caché | Limpiar contexto | Configuración MCP | Uso que se mide |
+|---|---|---|---|---|
+| VS Code y VS Code Insiders | Sí | Sí | Sí | |
+| Cursor | Sí | Sí | Sí | |
+| Windsurf | Sí | Sí | Sí | |
+| Antigravity | Sí | Sí | Sí | Sí |
+| VSCodium | Sí | Sí | Sí | |
+| IDE de JetBrains | Sí (Deep Clean) | | | |
+| Claude Code | | | Sí | Sí |
+| Claude Desktop, Gemini CLI, Cline, Roo Code | | | Sí | |
+
+Todas las funciones, incluido el medidor de uso de IA, funcionan en cualquiera de estos editores en Windows, macOS y Linux (VS Code 1.90 o posterior). "Uso que se mide" indica de qué herramientas lee el medidor.
 
 ## Comandos
 
-Accede a estas funciones a través de la Paleta de Comandos (`Ctrl+Shift+P` o `Cmd+Shift+P`) o mediante el **Atajo Global**: `Cmd+Opt+C or ⌘ + ⌥ + C` (Mac) / `Ctrl+Alt+C` (Windows).
+Abre la paleta de comandos y escribe **Context Cleaner**:
 
-*   `ContextCleaner: Main Menu` - Abrir el panel central.
-*   `ContextCleaner: Clean Current IDE` - **¡NUEVO!** Limpia inteligentemente solo la herramienta que estás usando.
-*   `ContextCleaner: Deep Clean` - Borra rastros de TODAS las herramientas de desarrollo instaladas.
-*   `ContextCleaner: Browser Recordings` - Gestionar o programar la eliminación de grabaciones del navegador.
-*   `ContextCleaner: System Cleaner` - (Legacy) Ejecutar utilidades de limpieza avanzadas.
-*   `ContextCleaner: Session Manager` - Copiar o restaurar perfiles.
-*   `ContextCleaner: Clear Workspace Context` - Restablecer almacenamiento del IDE.
-*   `ContextCleaner: Show Active MCPs` - Inspeccionar configuraciones de servidores MCP.
+| Comando | Qué hace |
+|---|---|
+| Main Menu (Ctrl+Alt+C / Cmd+Alt+C) | Todas las funciones en un menú |
+| Clean Current IDE | Escanea y limpia el editor que estás usando |
+| Deep Clean (All IDEs and AI Tools) | Escanea y limpia todo lo compatible |
+| Show AI Usage | Abre el panel de uso de IA |
+| AI Usage: I Just Hit My Claude Limit | Ajusta tu presupuesto de Claude con el uso actual |
+| MCP Inspector | Lista, activa y abre servidores MCP |
+| Clear Workspace Context | Reinicia el estado de uno o de todos los espacios de trabajo |
+| Session Manager (Backup and Restore) | Respalda o restaura perfiles |
+| Browser Recordings | Borra o programa la limpieza de grabaciones de Antigravity |
+| Get Started | Abre la guía de inicio |
 
-## Características
+## Configuración
 
-### System Cleaner (Limpiador del Sistema)
-Mantén tu máquina de desarrollo funcionando sin problemas eliminando el desorden innecesario.
-*   **Limpieza Específica (Targeted)**: Detecta automáticamente si estás usando VS Code, Cursor o Antigravity y limpia *solo* los archivos relevantes para esa herramienta.
-*   **Limpieza Profunda (Deep Clean)**: Opción para realizar una limpieza completa de todos los rastros de herramientas de desarrollo en el sistema.
-*   **Archivos Temporales**: Limpia los archivos temporales del sistema (se salta en modo "Específico" por seguridad).
-*   **Prefetch**: Borra datos de prefetch de Windows para mejorar potencialmente la privacidad/rendimiento.
-*   **Rastros de Aplicaciones**: Apunta específicamente a la caché y rastros de herramientas de desarrollo como Antigravity, IDEs de JetBrains, VS Code y Cursor.
-*   **Protecciones Inteligentes**: Protege automáticamente archivos de configuración sensibles (como `antigravity/knowledge` y `user_settings`) contra el borrado accidental.
-*   **Modo "Solo Analizar" Seguro**: Un verdadero modo de prueba que garantiza cero pérdida de datos mientras te permite previsualizar exactamente qué se limpiará.
+| Ajuste | Valor por defecto | Descripción |
+|---|---|---|
+| `contextcleaner.aiUsage.plan` | `pro` | Plan de Claude para la estimación inicial, hasta que se registre un límite real |
+| `contextcleaner.aiUsage.weeklyResetDay` | `auto` | Día en que se reinicia tu límite semanal de Claude (`auto` lo aprende de Claude) |
+| `contextcleaner.aiUsage.weeklyResetHour` | `0` | Hora del reinicio semanal |
+| `contextcleaner.aiUsage.sessionBudgetUsd` | `0` | Tu propio presupuesto de 5 horas; `0` usa la cuota aprendida |
+| `contextcleaner.aiUsage.weeklyBudgetUsd` | `0` | Tu propio presupuesto semanal; `0` usa la cuota aprendida |
+| `contextcleaner.aiUsage.includeAntigravity` | `true` | Incluir el uso de Antigravity |
+| `contextcleaner.aiUsage.showInStatusBar` | `true` | Mostrar el medidor en la barra de estado |
+| `contextcleaner.aiUsage.claudeConfigDir` | | Carpeta de datos de Claude Code personalizada |
+| `contextcleaner.clean.tempFileMinAgeDays` | `2` | Antigüedad mínima de los temporales que ofrece Deep Clean |
+| `contextcleaner.statusBar.*` | | Muestra u oculta cada acceso directo de la barra de estado |
+| `contextcleaner.ratingPrompt.enabled` | `true` | Pedir una valoración de vez en cuando tras una limpieza grande |
 
-### Browser Recordings (Grabaciones de Navegador)
-Gestiona las grabaciones creadas por el navegador interno (Antigravity).
-*   **Gestionar**: Visualiza y elimina grabaciones para liberar espacio.
-*   **Programar**: Configura la eliminación automática (Diaria o Semanal) de las grabaciones de días anteriores.
+## Privacidad
 
-### Session Manager (Gestor de Sesiones)
-Gestiona y salvaguarda tus perfiles de navegador y aplicaciones.
-*   **Copia de Seguridad**: Crea copias "Ligeras" (Cookies, Datos de Acceso, Preferencias) o "Completas" de tus perfiles de navegador (Chrome, Edge, Brave, Opera). También soporta copias de seguridad de Antigravity Desktop y configuraciones de IDEs JetBrains.
-*   **Restauración**: Restaura fácilmente sesiones anteriores a su ubicación correcta.
-*   **Enfoque en Privacidad**: Los nombres de archivo son sanitizados e incluyen marca de tiempo.
+Context Cleaner no tiene telemetría ni hace peticiones de red. El uso de IA se calcula con archivos que ya están en tu computadora, y no se sube nada a ningún lado.
 
-### Context Cleaner (Limpiador de Contexto)
-Gestiona la "memoria" de tu IDE para arreglar errores de estado o liberar espacio.
-*   **Espacio de Trabajo Actual**: Borra datos/estado de extensiones para el proyecto abierto actualmente.
-*   **Todos los Espacios de Trabajo**: Realiza un "Restablecimiento de Fábrica" del almacenamiento de extensiones para *todos* los proyectos que se hayan abierto alguna vez.
+## Preguntas frecuentes
 
-### MCP Inspector (Inspector MCP)
-Depura e inspecciona tu configuración del Protocolo de Contexto de Modelos (MCP).
-*   **Lector de Configuración**: Lee configuraciones MCP de Claude Desktop, Antigravity (Gemini CLI) e IDEs de JetBrains.
-*   **Gestión Activa**: Habilita o deshabilita servidores MCP directamente desde la interfaz de la extensión. Los cambios se guardan automáticamente en tus archivos de configuración.
-*   **Actualización Rápida**: Re-escanea instantáneamente todos tus archivos de configuración con un solo clic desde la barra lateral.
-*   **Consciente del Espacio de Trabajo**: Filtra MCPs por relevancia a tu proyecto actual (Angular, React, Python, etc.).
-*   **Exportar Comando**: Selecciona un servidor para copiar su comando de lanzamiento al portapapeles para pruebas o ejecución manual.
+**¿Es seguro usarlo con el editor abierto?**
+Sí. Las cachés se reconstruyen solas. Los archivos en uso se omiten y se reportan. Para un resultado más limpio, reinicia el editor después.
 
-## IDEs y Herramientas Soportadas
+**¿Qué tan preciso es el medidor de uso de IA?**
+El conteo de tokens es exacto: son los números que cada herramienta registró en cada solicitud. Ni Claude ni Antigravity guardan tu cuota en disco, así que los porcentajes empiezan como estimación en Claude y como totales de tokens en Antigravity. La primera vez que una herramienta reporta que llegaste a un límite, Context Cleaner aprende tu cuota real y la hora exacta de reinicio a partir de ese evento.
 
-| IDE/Herramienta | Limpiador | Gestor de Sesiones | Inspector MCP |
-|-----------------|-----------|-------------------|---------------|
-| VS Code | ✅ | ✅ | ✅ |
-| Cursor | ✅ | ✅ | ✅ |
-| Antigravity (Gemini) | ✅ | ✅ | ✅ |
-| WebStorm / JetBrains | ✅ | ✅ | ✅ |
+**¿Por qué el IDE de Antigravity muestra solicitudes pero no tokens?**
+El IDE de Antigravity no guarda el conteo de tokens en disco. El agente y la CLI de Antigravity sí lo hacen, así que su uso se cuenta con exactitud.
 
+**¿Funciona sin conexión y en ventanas remotas o WSL?**
+Funciona completamente sin conexión. Limpia el equipo donde se ejecuta el host de extensiones.
 
-## Requisitos
+**¿Clean Current IDE me va a cerrar sesión en algo?**
+No. Las credenciales, la configuración y las extensiones están en la lista protegida.
 
-*   **VS Code**: Versión 1.80.0 o superior.
-*   **Sistema Operativo**: Windows, macOS o Linux.
+## Contribuir
 
-## Configuración de la Extensión
+Los issues y pull requests son bienvenidos. Consulta [CONTRIBUTING.md](CONTRIBUTING.md). Las ideas y preguntas van en [Discussions](https://github.com/AntonioCardenas/ContextCleaner/discussions).
 
-Puedes personalizar los atajos de la **Barra de Estado** en la configuración de VS Code:
-
-*   `contextcleaner.statusBar.showMainMenu`: Mostrar/Ocultar el atajo del menú principal (Predeterminado: true)
-*   `contextcleaner.statusBar.showCleanCurrent`: Mostrar/Ocultar botón directo de "Limpiar Actual" (Predeterminado: false)
-*   `contextcleaner.statusBar.showCleanAll`: Mostrar/Ocultar botón directo de "Limpieza Profunda" (Predeterminado: false)
-*   `contextcleaner.statusBar.showBrowserRecordings`: Mostrar/Ocultar botón de "Grabaciones" (Predeterminado: false)
-*   `contextcleaner.statusBar.showSessionManager`: Mostrar/Ocultar botón de "Copia de Seguridad" (Predeterminado: false)
-
----
+Si Context Cleaner te ayudó a liberar espacio, una [estrella en GitHub](https://github.com/AntonioCardenas/ContextCleaner) o una valoración en el [Marketplace](https://marketplace.visualstudio.com/items?itemName=yeoudev.contextcleaner&ssr=false#review-details) o en [Open VSX](https://open-vsx.org/extension/yeoudev/contextcleaner) ayuda a que otros desarrolladores la encuentren.
 
 ## Licencia
 
-Este proyecto es de código abierto.
-
-
----
-
-**¡Disfruta de un contexto más limpio!**
+[MIT](LICENSE.md)
