@@ -17,7 +17,10 @@ const PLAN_LABELS: Record<PlanId, string> = {
     custom: 'Custom budget',
 };
 
-function settings() {
+const KEY_SESSION_SET_AT = 'contextcleaner.aiUsage.sessionBudgetSetAt';
+const KEY_WEEK_SET_AT = 'contextcleaner.aiUsage.weeklyBudgetSetAt';
+
+function settings(state?: vscode.Memento) {
     const c = vscode.workspace.getConfiguration('contextcleaner.aiUsage');
     return {
         enabled: c.get<boolean>('enabled', true),
@@ -31,6 +34,8 @@ function settings() {
             weeklyBudgetUsd: c.get<number>('weeklyBudgetUsd', 0),
             weeklyResetDay: c.get<string>('weeklyResetDay', 'auto'),
             weeklyResetHour: c.get<number>('weeklyResetHour', 0),
+            sessionBudgetSetAt: state?.get<number>(KEY_SESSION_SET_AT),
+            weeklyBudgetSetAt: state?.get<number>(KEY_WEEK_SET_AT),
         } as UsageSettings,
     };
 }
@@ -120,7 +125,7 @@ export class AiUsageController implements vscode.Disposable {
     }
 
     private async doRefresh(): Promise<void> {
-        const s = settings();
+        const s = settings(this.context.globalState);
         if (!s.enabled) {
             this.item.hide();
             return;
@@ -260,6 +265,8 @@ export class AiUsageController implements vscode.Disposable {
         if (pick.key === 'clear') {
             await cfg.update('sessionBudgetUsd', 0, vscode.ConfigurationTarget.Global);
             await cfg.update('weeklyBudgetUsd', 0, vscode.ConfigurationTarget.Global);
+            await this.context.globalState.update(KEY_SESSION_SET_AT, undefined);
+            await this.context.globalState.update(KEY_WEEK_SET_AT, undefined);
         } else {
             const value = Math.round((pick.key === 'session' ? session : week) * 100) / 100;
             if (value <= 0) {
@@ -267,6 +274,7 @@ export class AiUsageController implements vscode.Disposable {
                 return;
             }
             await cfg.update(pick.key === 'session' ? 'sessionBudgetUsd' : 'weeklyBudgetUsd', value, vscode.ConfigurationTarget.Global);
+            await this.context.globalState.update(pick.key === 'session' ? KEY_SESSION_SET_AT : KEY_WEEK_SET_AT, Date.now());
             vscode.window.showInformationMessage(`AI Usage: ${pick.label} budget set to ${fmtUsd(value)}.`);
         }
         await this.refresh();

@@ -208,13 +208,13 @@
           "type": "number",
           "default": 0,
           "minimum": 0,
-          "markdownDescription": "Your own 5-hour budget in API-equivalent dollars. `0` uses the quota learned from your last limit event, or the plan estimate. Set it with **AI Usage: I Just Hit My Claude Limit**."
+          "markdownDescription": "Your own 5-hour budget in API-equivalent dollars. `0` uses the quota learned from your last limit, or the plan estimate. A limit logged by Claude Code after this was set takes priority. Set it with **AI Usage: I Just Hit My Claude Limit**."
         },
         "contextcleaner.aiUsage.weeklyBudgetUsd": {
           "type": "number",
           "default": 0,
           "minimum": 0,
-          "markdownDescription": "Your own weekly budget in API-equivalent dollars. `0` uses the learned quota or the plan estimate."
+          "markdownDescription": "Your own weekly budget in API-equivalent dollars. `0` uses the learned quota or the plan estimate. A weekly limit logged by Claude Code after this was set takes priority."
         },
         "contextcleaner.aiUsage.weeklyResetDay": {
           "type": "string",

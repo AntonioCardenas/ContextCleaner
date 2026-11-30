@@ -5,7 +5,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { buildEnv, HostEnv, PlatformName } from '../../core/env';
 import { removeEntries } from '../../core/fsops';
-import { ideById } from '../../core/ides';
+import { ideById, identifyIde, IDES } from '../../core/ides';
 import { SafetyGuard } from '../../core/safety';
 import { buildTargets, cleanerAllowedBases, scanTargets } from '../../core/targets';
 
@@ -138,4 +138,24 @@ test('a home folder named like a protected word does not block everything', () =
     const base = path.join(home, '.cache');
     const guard = new SafetyGuard(env, { allowedBases: [base] });
     assert.doesNotThrow(() => guard.assertRemovable(path.join(base, 'github-copilot', 'x')));
+});
+
+test('recognizes Antigravity IDE separately from the older Antigravity', () => {
+    assert.equal(identifyIde({ userDataDir: '/Users/x/Library/Application Support/Antigravity IDE' })?.id, 'antigravity-ide');
+    assert.equal(identifyIde({ userDataDir: '/Users/x/Library/Application Support/Antigravity' })?.id, 'antigravity');
+    assert.equal(identifyIde({ uriScheme: 'antigravity-ide' })?.id, 'antigravity-ide');
+    assert.equal(identifyIde({ appName: 'Antigravity IDE' })?.id, 'antigravity-ide');
+    assert.equal(identifyIde({ appName: 'Visual Studio Code - Insiders' })?.id, 'vscode-insiders');
+    assert.equal(identifyIde({ appName: 'Visual Studio Code' })?.id, 'vscode');
+    assert.equal(new Set(IDES.map(i => i.dataDirName)).size, IDES.length, 'data folder names are unique');
+});
+
+test('Clean Current IDE in Antigravity IDE includes the agent caches', () => {
+    const { env, home } = fakeMachine();
+    const userDataDir = path.join(env.userDataRoot, 'Antigravity IDE');
+    const targets = buildTargets({ env, scope: 'current', current: { def: ideById('antigravity-ide'), name: 'Antigravity IDE', userDataDir }, tempMinAgeDays: 2 });
+    const ids = targets.map(t => t.id);
+    assert.ok(ids.includes('antigravity-ide.engine'));
+    assert.ok(ids.includes('antigravity-agent.cache'));
+    fs.rmSync(home, { recursive: true, force: true });
 });

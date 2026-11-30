@@ -75,6 +75,7 @@ function meter(title: string, value: number, metric: Metric, budget: Budget | un
       ${pct === undefined ? '' : `<div class="bar"><div class="fill ${level}" style="width:${width}%"></div></div>`}
       ${sub}
       <div class="muted small">${esc(windowText)}</div>
+      ${budget?.ignoredManual ? `<div class="muted small">Your budget setting of ${fmtValue(budget.ignoredManual, metric)} is older than this limit, so it is not used.</div>` : ''}
     </section>`;
 }
 
