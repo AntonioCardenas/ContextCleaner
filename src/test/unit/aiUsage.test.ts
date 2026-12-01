@@ -7,6 +7,7 @@ import { activeSession, summarize, weekStart } from '../../aiUsage/aggregate';
 import { ClaudeSource, parseClaudeUsage } from '../../aiUsage/claudeSource';
 import { calibrate, LimitEvent, parseAntigravityLimit, parseClaudeLimit, parseDuration } from '../../aiUsage/limits';
 import { buildClaudeView, UsageSettings } from '../../aiUsage/model';
+import { renderUsageHtml } from '../../aiUsage/panelHtml';
 import { costOf, normalizeModelId, priceFor } from '../../aiUsage/pricing';
 import { UsageRecord } from '../../aiUsage/records';
 
@@ -179,4 +180,19 @@ test('windows: 5-hour sessions and weekly resets', () => {
     assert.equal(s.week.totals.requests, 3);
     assert.equal(s.today.requests, 3);
     assert.equal(s.days.length, 14);
+});
+
+test('panel HTML is mobile first, theme-aware and free of emoji', () => {
+    const start = new Date(2026, 10, 20, 17, 0, 0).getTime();
+    const records = [rec(start + HOUR, 40)];
+    const base: UsageSettings = { plan: 'pro', sessionBudgetUsd: 0, weeklyBudgetUsd: 0, weeklyResetDay: 'thursday', weeklyResetHour: 7 };
+    const view = { generatedAt: start + 3 * HOUR, providers: [buildClaudeView({ records, events: [] }, base, start + 3 * HOUR)] };
+    const opts = { nonce: 'n', cspSource: 'vscode-resource:', pricesAsOf: '2026-11-30', planLabel: 'Claude Pro', claudeRoots: ['/x'], hasClaudeLogs: true };
+    for (const html of [renderUsageHtml(view, opts), renderUsageHtml({ generatedAt: Date.now(), providers: [] }, opts)]) {
+        assert.ok(html.includes('container-type: inline-size'), 'layout follows the panel width');
+        assert.ok(html.includes('@container (min-width: 520px)'), 'wider layouts are added on top of the narrow base');
+        assert.ok(html.includes("script-src 'nonce-n'"), 'strict content security policy');
+        assert.ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(html), 'no emoji');
+    }
+    assert.ok(renderUsageHtml(view, opts).includes('role="progressbar"'));
 });
